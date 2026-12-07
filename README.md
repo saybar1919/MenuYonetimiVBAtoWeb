@@ -1,3 +1,67 @@
 # Menü Yönetimi (web)
 
-Catering menü planlama, reçete ve maliyet uygulaması.
+Catering için menü planlama, reçete ve maliyet uygulaması. "MENÜ HAZIRLAMA 2023.xlsm" Excel dosyasının web'e taşınmış hali.
+
+## İlk sürümde neler var?
+
+| Ekran | Ne işe yarar |
+| --- | --- |
+| **Menüler ve planlama** | Her kurum/öğün bir menü. Ay ay tablo: günler × çeşitler. Her gün tahmini üretim sayısı ve yemekler seçilir; değişiklikler otomatik kaydedilir. Günlük porsiyon maliyeti, günlük toplam maliyet ve enerji canlı hesaplanır. Üstte menünün toplam maliyeti, toplam porsiyonu ve ortalama porsiyon maliyeti görünür. |
+| **Ürünler (yemekler)** | Menüde görünen ortak yemek adları; kategori, tür, içerik etiketleri. Yeni yemek, var olan herhangi bir reçete kopyalanarak oluşturulabilir. |
+| **Reçete kütüphaneleri** | "Temel" kütüphane ortak reçeteleri tutar. Kuruma özel kütüphaneler yalnız farklı olan reçeteleri içerir, geri kalanını üst kütüphaneden alır. Her menünün hangi kütüphaneyi kullanacağı menü ayarlarında seçilir. |
+| **Reçete düzenleyici** | Porsiyon başı malzeme miktarları, porsiyon gramı, 100 g besin değerleri; bugünkü fiyatlarla canlı porsiyon maliyeti. Başka kütüphaneye kopyalama. |
+| **Malzemeler** | Malzeme kartı: reçete birimi, **ERP kodu (Logo stok kodu)**, alış birimi ve çevrim çarpanı (örn. 1 KOLİ = 12 KİLOGRAM), fiyat geçmişi. |
+| **Fiyat aktarımı** | Logo'dan alınan son alış fiyatı raporu (Excel/CSV) yüklenir, ERP koduyla eşleştirilir. Eşleşmeyen kodlar listelenir. |
+| **Excel'den aktar** | Mevcut .xlsm dosyasından malzeme, fiyat, ürün, reçete, menü ve kayıtlı planları tek seferde aktarır. |
+
+## Hesap kuralları
+
+- **Birim fiyat:** malzemenin o güne kadarki (o gün dahil) en son alış fiyatı. Net fiyat, KDV hariç, iskontolar düşülmüş.
+- **Porsiyon maliyeti:** Σ (reçetedeki porsiyon başı miktar × birim fiyat).
+- **Reçete seçimi:** ürünün reçetesi önce menünün kütüphanesinde, yoksa üst kütüphanelerde aranır.
+- **Günlük maliyet:** günün çeşitlerinin porsiyon maliyetleri toplamı × tahmini üretim sayısı.
+- **Menü toplam maliyeti:** günlük maliyetlerin toplamı. **Toplam porsiyon:** günlük tahmini üretim sayılarının toplamı.
+- **Ortalama porsiyon maliyeti:** toplam maliyet ÷ toplam porsiyon.
+- **Birim çevrimi:** malzeme kartında alış birimi tanımlıysa, fiyat dosyasındaki birim bu alış birimi olduğunda (ya da dosyada birim sütunu yoksa) fiyat çarpana bölünerek reçete birimine çevrilir.
+
+## Bilgisayarda çalıştırma (geliştirici için)
+
+Gerekenler: Node.js 20+ ve PostgreSQL 14+.
+
+```bash
+npm install
+cp .env.example .env          # DATABASE_URL ve APP_PASSWORD değerlerini düzenleyin
+npm run db:migrate            # tabloları oluşturur
+npm run build && npm start    # http://localhost:3000
+```
+
+Geliştirme sırasında `npm run dev` kullanılabilir.
+
+Excel verilerini aktarmak için uygulamada **Excel'den aktar** ekranını kullanın ya da komut satırından:
+
+```bash
+npm run excel-aktar -- "MENÜ HAZIRLAMA 2023.xlsm"
+```
+
+Testler: `npm test` (maliyet hesabı kuralları).
+
+### Ortam değişkenleri
+
+| Değişken | Açıklama |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL bağlantı adresi |
+| `APP_PASSWORD` | Uygulamaya giriş şifresi. Boş bırakılırsa giriş istenmez (yalnız kendi bilgisayarınızda deneme için). |
+
+## Teknik yapı
+
+- Next.js 16 (App Router, Server Actions), React 19, Tailwind CSS 4
+- PostgreSQL + Prisma 7 (`prisma/schema.prisma`)
+- Excel okuma: exceljs
+- Hesaplar: `src/lib/cost.ts`, `src/lib/plan.ts`; aktarımlar: `src/lib/excel-import.ts`, `src/lib/price-import.ts`
+
+## Sonraki adımlar
+
+- Logo Tiger köprü servisi: Logo ağında çalışıp son alış fiyatlarını otomatik gönderen küçük servis (dosya aktarımının yerine).
+- Menü kuralları: şablon/rotasyon, uyumsuzluk, "dün verildi" ve içerik tekrar uyarıları, besin hedefleri.
+- Raporlar: basılı yemek listesi, menü analizi, hammadde ihtiyaç raporu.
+- Kullanıcılar, roller ve değişiklik geçmişi; reçete sürümleri.

@@ -1,0 +1,211 @@
+// Menü Yönetimi – veri modeli
+// Tüm bağlantılar ad yerine ID ile kurulur.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Yemek kategorisi: ANA YEMEK, ÇORBA, KAHVALTI ...
+model Category {
+  id        Int           @id @default(autoincrement())
+  name      String        @unique
+  group     String        @default("TABLDOT") // TABLDOT | KAHVALTI | KUMANYA | PASTANE
+  sort      Int           @default(0)
+  products  Product[]
+  types     ProductType[]
+  menuSlots MenuSlot[]
+}
+
+/// Ürün türü (kategori içinde): TAVUK, KÖFTE, PİRİNÇ ...
+model ProductType {
+  id         Int       @id @default(autoincrement())
+  name       String
+  categoryId Int
+  category   Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  products   Product[]
+
+  @@unique([categoryId, name])
+}
+
+/// İçerik etiketi: ZEYTİNYAĞLI, SALÇALI ...
+model ContentTag {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique
+  products Product[]
+}
+
+/// Ürün (yemek): menüde görünen ortak ad. Reçetesi kütüphanelerde tutulur.
+model Product {
+  id            Int           @id @default(autoincrement())
+  name          String        @unique
+  categoryId    Int
+  category      Category      @relation(fields: [categoryId], references: [id])
+  productTypeId Int?
+  productType   ProductType?  @relation(fields: [productTypeId], references: [id], onDelete: SetNull)
+  contentTags   ContentTag[]
+  active        Boolean       @default(true)
+  note          String?
+  recipes       Recipe[]
+  menuItems     MenuDayItem[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+/// Malzeme kartı. Fiyatlar ERP koduyla eşleştirilerek içe aktarılır.
+model Material {
+  id             Int             @id @default(autoincrement())
+  name           String          @unique
+  category       String?
+  /// Reçetede kullanılan birim (KİLOGRAM, LİTRE, ADET ...)
+  unit           String          @default("KİLOGRAM")
+  /// Logo Tiger stok kodu
+  erpCode        String?         @unique
+  /// Alış birimi (örn. KOLİ). Boşsa reçete birimiyle aynıdır.
+  purchaseUnit   String?
+  /// 1 alış biriminde kaç reçete birimi var (örn. 1 koli = 12 kg ise 12)
+  purchaseFactor Decimal         @default(1) @db.Decimal(14, 6)
+  active         Boolean         @default(true)
+  prices         MaterialPrice[]
+  recipeLines    RecipeLine[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+}
+
+/// Tarihli malzeme fiyatı. Bir gün için geçerli fiyat, o tarihe kadarki en son fiyattır.
+model MaterialPrice {
+  id         Int          @id @default(autoincrement())
+  materialId Int
+  material   Material     @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  date       DateTime     @db.Date
+  /// Reçete birimi başına net fiyat (KDV hariç, iskontolar düşülmüş)
+  unitPrice  Decimal      @db.Decimal(14, 4)
+  /// Dosyada gelen ham fiyat ve birimi
+  rawPrice   Decimal?     @db.Decimal(14, 4)
+  rawUnit    String?
+  source     String       @default("DOSYA") // DOSYA | EXCEL | ELLE | ERP
+  importId   Int?
+  import     PriceImport? @relation(fields: [importId], references: [id], onDelete: SetNull)
+  createdAt  DateTime     @default(now())
+
+  @@unique([materialId, date])
+  @@index([materialId, date])
+}
+
+/// Fiyat aktarım geçmişi
+model PriceImport {
+  id           Int             @id @default(autoincrement())
+  fileName     String
+  rowCount     Int
+  matchedCount Int
+  /// Dosyada olup malzeme kartlarında bulunamayan ERP kodları
+  unmatched    Json            @default("[]")
+  createdAt    DateTime        @default(now())
+  prices       MaterialPrice[]
+}
+
+/// Reçete kütüphanesi. Üst kütüphanesi olan bir kütüphane yalnız farklı reçeteleri tutar.
+model RecipeLibrary {
+  id       Int             @id @default(autoincrement())
+  name     String          @unique
+  parentId Int?
+  parent   RecipeLibrary?  @relation("LibraryParent", fields: [parentId], references: [id], onDelete: Restrict)
+  children RecipeLibrary[] @relation("LibraryParent")
+  note     String?
+  recipes  Recipe[]
+  menus    Menu[]
+}
+
+/// Bir ürünün bir kütüphanedeki reçetesi
+model Recipe {
+  id             Int           @id @default(autoincrement())
+  productId      Int
+  product        Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  libraryId      Int
+  library        RecipeLibrary @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  portionGram    Decimal?      @db.Decimal(10, 2)
+  /// 100 gramdaki besin değerleri
+  energy         Decimal?      @db.Decimal(10, 2)
+  protein        Decimal?      @db.Decimal(10, 2)
+  fat            Decimal?      @db.Decimal(10, 2)
+  carb           Decimal?      @db.Decimal(10, 2)
+  note           String?
+  /// Kopyalandığı reçete (bilgi amaçlı; kaynak sonradan değişse de bu reçete etkilenmez)
+  sourceRecipeId Int?
+  sourceRecipe   Recipe?       @relation("RecipeSource", fields: [sourceRecipeId], references: [id], onDelete: SetNull)
+  copies         Recipe[]      @relation("RecipeSource")
+  lines          RecipeLine[]
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@unique([productId, libraryId])
+}
+
+/// Reçete satırı: porsiyon başına malzeme miktarı (malzemenin reçete biriminde)
+model RecipeLine {
+  id         Int      @id @default(autoincrement())
+  recipeId   Int
+  recipe     Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  materialId Int
+  material   Material @relation(fields: [materialId], references: [id], onDelete: Restrict)
+  quantity   Decimal  @db.Decimal(14, 6)
+  sort       Int      @default(0)
+}
+
+/// Menü: bir kurumun bir öğünü (örn. Yükselen Koleji – Öğlen)
+model Menu {
+  id          Int           @id @default(autoincrement())
+  name        String        @unique
+  institution String?
+  meal        String?
+  /// Basılı listede görünecek ad
+  listName    String?
+  libraryId   Int
+  library     RecipeLibrary @relation(fields: [libraryId], references: [id])
+  sort        Int           @default(0)
+  active      Boolean       @default(true)
+  slots       MenuSlot[]
+  days        MenuDay[]
+}
+
+/// Menünün çeşit sütunu (Ana yemek, Çorba ... veya serbest)
+model MenuSlot {
+  id         Int           @id @default(autoincrement())
+  menuId     Int
+  menu       Menu          @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  sort       Int
+  label      String
+  /// Boşsa tüm ürünler seçilebilir
+  categoryId Int?
+  category   Category?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  items      MenuDayItem[]
+}
+
+/// Menünün bir günü
+model MenuDay {
+  id             Int           @id @default(autoincrement())
+  menuId         Int
+  menu           Menu          @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  date           DateTime      @db.Date
+  estimatedCount Int           @default(0)
+  items          MenuDayItem[]
+
+  @@unique([menuId, date])
+}
+
+/// Günün bir çeşidi
+model MenuDayItem {
+  id        Int      @id @default(autoincrement())
+  menuDayId Int
+  menuDay   MenuDay  @relation(fields: [menuDayId], references: [id], onDelete: Cascade)
+  slotId    Int
+  slot      MenuSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  productId Int
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@unique([menuDayId, slotId])
+}
