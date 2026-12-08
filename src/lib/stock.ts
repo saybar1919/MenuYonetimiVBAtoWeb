@@ -3,7 +3,8 @@ import { db } from "@/lib/db";
 /**
  * Depo stok durumu (bir tarih itibarıyla):
  *   mevcut = son sayım / ilk mevcut + o tarihten itibaren girişler − o tarihten itibaren kesinleşmiş sarflar
- * İlk mevcut, girildiği günün BAŞINDAKİ stok kabul edilir; o gün yapılan giriş ve sarflar üzerine eklenir.
+ * Sayım / ilk mevcut, girildiği günün GÜN SONU stoğudur (örn. sistemin açılışından bir önceki günün gün sonu sayımı);
+ * yalnız sayım tarihinden SONRAKİ günlerin giriş ve sarfları üzerine eklenir.
  * Sayımı olmayan malzemede başlangıç 0'dır.
  */
 export type StockRow = {
@@ -35,7 +36,7 @@ export async function computeStock(warehouseId: number, asOf: Date): Promise<Sto
     r.baseQty = Number(c.quantity);
     r.baseDate = c.date;
   }
-  const after = (r: StockRow, d: Date) => !r.baseDate || d.getTime() >= r.baseDate.getTime();
+  const after = (r: StockRow, d: Date) => !r.baseDate || d.getTime() > r.baseDate.getTime();
   for (const l of receiptLines) {
     const r = get(l.materialId);
     if (after(r, l.date)) r.receipts += Number(l.quantity);

@@ -45,7 +45,7 @@ export default async function StokDurumPage({ searchParams }: PageProps<"/stok/d
     <div className="max-w-6xl">
       <PageHeader
         title="Stok durumu"
-        subtitle="Mevcut = ilk mevcut (son sayım) + girişler − kesinleşmiş üretim emirlerindeki fiili sarflar. İlk mevcut, girildiği günün başındaki stok kabul edilir."
+        subtitle="Mevcut = ilk mevcut (son sayım) + girişler − kesinleşmiş üretim emirlerindeki fiili sarflar. İlk mevcut / sayım, girildiği günün gün sonu stoğudur; sonraki günlerin hareketleri üzerine eklenir."
       />
       <form className="card mb-4 flex flex-wrap items-end gap-2">
         <label>

@@ -25,7 +25,8 @@ export default async function StokPage({ searchParams }: PageProps<"/stok">) {
   }
 
   const warehouse = warehouses.find((w) => w.id === Number(sp.depo)) ?? warehouses[0];
-  const date = parseDate(String(sp.tarih ?? "")) ?? parseDate(new Date())!;
+  const now = new Date();
+  const date = parseDate(String(sp.tarih ?? "")) ?? new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 1));
   const day = isoDay(date);
   const q = String(sp.q ?? "").trim();
   const sadece = sp.sadece === "girilen";
@@ -46,7 +47,7 @@ export default async function StokPage({ searchParams }: PageProps<"/stok">) {
     <div className="max-w-6xl">
       <PageHeader
         title="Depo ilk mevcut"
-        subtitle="Seçilen depo ve tarih için her malzemenin depodaki miktarını girin. Miktarlar malzemenin reçete biriminde (kg, litre, adet…) girilir."
+        subtitle="Sistemin açılacağı günden bir önceki günün gün sonu sayımını girin; sonraki günlerin girişleri ve sarfları bunun üzerine işlenir. Miktarlar malzemenin reçete biriminde (kg, litre, adet…) girilir."
       />
 
       <div className="card mb-4 space-y-4">
@@ -62,7 +63,7 @@ export default async function StokPage({ searchParams }: PageProps<"/stok">) {
             </select>
           </label>
           <label>
-            <span className="label">Sayım / açılış tarihi</span>
+            <span className="label">Sayım tarihi (gün sonu)</span>
             <input type="date" name="tarih" defaultValue={day} className="input" />
           </label>
           <label>
