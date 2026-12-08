@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
+import { libraryChain } from "@/lib/cost";
 import { loadPlan } from "@/lib/plan";
 import { PageHeader, Stat } from "@/components/ui";
 import { AYLAR, formatNum, formatTL } from "@/lib/text";
@@ -26,9 +27,18 @@ export default async function PlanPage({ params, searchParams }: PageProps<"/men
     select: { id: true, name: true, categoryId: true },
     orderBy: { name: "asc" },
   });
+  // Menünün reçete kitabında reçetesi olan yemekler önce; olmayanlar listenin sonunda işaretli
+  const chain = await libraryChain(menu.libraryId);
+  const inBook = new Set(
+    (await db.recipe.findMany({ where: { libraryId: { in: chain } }, select: { productId: true } })).map((r) => r.productId),
+  );
   const optionsBySlot: Record<number, { id: number; name: string }[]> = {};
   for (const s of menu.slots) {
-    optionsBySlot[s.id] = products.filter((p) => !s.categoryId || p.categoryId === s.categoryId).map((p) => ({ id: p.id, name: p.name }));
+    const list = products.filter((p) => !s.categoryId || p.categoryId === s.categoryId);
+    optionsBySlot[s.id] = [
+      ...list.filter((p) => inBook.has(p.id)).map((p) => ({ id: p.id, name: p.name })),
+      ...list.filter((p) => !inBook.has(p.id)).map((p) => ({ id: p.id, name: `${p.name} (bu kitapta reçetesi yok)` })),
+    ];
   }
   const names: Record<number, string> = Object.fromEntries(products.map((p) => [p.id, p.name]));
 
@@ -44,7 +54,7 @@ export default async function PlanPage({ params, searchParams }: PageProps<"/men
         title={menu.name}
         subtitle={
           <>
-            Reçete kütüphanesi: <b>{menu.library.name}</b>. Birim fiyat: malzemenin o güne kadarki son alış fiyatı.
+            Reçete kitabı: <b>{menu.library.name}</b>. Birim fiyat: malzemenin o güne kadarki son alış fiyatı.
           </>
         }
         actions={

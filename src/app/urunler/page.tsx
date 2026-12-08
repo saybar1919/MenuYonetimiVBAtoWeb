@@ -48,7 +48,7 @@ export default async function UrunlerPage({ searchParams }: PageProps<"/urunler"
     <div>
       <PageHeader
         title="Ürünler (yemekler)"
-        subtitle="Menüde kullanılan ortak yemek adları. Her ürünün reçetesi bir veya daha fazla kütüphanede tutulur."
+        subtitle="Menüde kullanılan ortak yemek adları. Her ürünün reçetesi bir veya daha fazla kitapta tutulur."
         actions={
           <Link href="/urunler/yeni" className="btn btn-primary">
             + Yeni yemek

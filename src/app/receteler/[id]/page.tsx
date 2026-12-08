@@ -73,7 +73,7 @@ export default async function RecetePage({ params }: PageProps<"/receteler/[id]"
 
       <div className="mt-8 grid gap-4 md:grid-cols-2">
         <div className="card">
-          <h3 className="mb-1 font-semibold">Başka kütüphaneye kopyala</h3>
+          <h3 className="mb-1 font-semibold">Başka kitaba kopyala</h3>
           <p className="mb-3 text-xs text-stone-600">Bir kuruma özel farklı reçete oluşturmak için. Kopya bağımsızdır; bu reçete değişmez.</p>
           <CopyToLibraryForm recipeId={recipe.id} libraries={libraries.filter((l) => !hasRecipe.has(l.id))} />
         </div>
@@ -101,7 +101,7 @@ export default async function RecetePage({ params }: PageProps<"/receteler/[id]"
       <form action={deleteRecipe} className="mt-6">
         <input type="hidden" name="id" value={recipe.id} />
         <button className="btn btn-sm btn-danger">Bu reçeteyi sil</button>
-        <span className="ml-2 text-xs text-stone-500">Silinirse menüler bu ürün için üst kütüphanedeki reçeteyi kullanır.</span>
+        <span className="ml-2 text-xs text-stone-500">Silinirse yemek bu kitaptan çıkar; bu kitabı kullanan menülerde reçetesiz görünür.</span>
       </form>
     </div>
   );

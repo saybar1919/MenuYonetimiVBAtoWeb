@@ -19,7 +19,7 @@ export type Requirement = {
 };
 
 /**
- * Üretim emrinin hammadde ihtiyacı: her yemek için (menünün kütüphanesindeki reçete) × gerçek üretim sayısı,
+ * Üretim emrinin hammadde ihtiyacı: her yemek için (menünün kitabındaki reçete) × gerçek üretim sayısı,
  * malzeme bazında toplanır.
  */
 export async function computeRequirements(orderId: number) {

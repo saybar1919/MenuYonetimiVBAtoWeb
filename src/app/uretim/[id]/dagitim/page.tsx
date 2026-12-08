@@ -86,7 +86,7 @@ export default async function DagitimPage({ params }: PageProps<"/uretim/[id]/da
           <thead>
             <tr>
               <th>Yemek</th>
-              <th>Kütüphane / menüler</th>
+              <th>Kitap / menüler</th>
               <th className="text-right">Porsiyon</th>
               <th className="text-right">Reçete maliyeti</th>
               <th className="text-right">Fiili maliyet</th>

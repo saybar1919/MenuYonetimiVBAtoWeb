@@ -15,12 +15,12 @@ export default function ExcelPage() {
         <ul className="list-inside list-disc space-y-1">
           <li>MALZEME FİYATLARI sayfasındaki malzemeler ve dolu aylık fiyatlar (ayın 1&apos;i tarihiyle)</li>
           <li>8 besin değeri sayfasındaki ürünler: kategori, tür, içerik, porsiyon gramı, 100 g besin değerleri</li>
-          <li>REÇETELER sayfasındaki reçeteler: &quot;Temel&quot; adlı reçete kütüphanesine</li>
+          <li>REÇETELER sayfasındaki reçeteler: &quot;Temel&quot; adlı reçete kitabına</li>
           <li>ÖNDEĞERLER sayfasındaki menü/kurum tanımları ve 1–25 vt sayfalarındaki kayıtlı günlük planlar</li>
         </ul>
         <p className="mt-3">
-          Aktarım tekrar çalıştırılabilir: aynı adlı kayıtlar çoğaltılmaz, güncellenir. Temel kütüphanedeki reçeteler Excel&apos;deki haliyle yenilenir;
-          diğer kütüphanelerde yaptığınız değişiklikler etkilenmez. Yazım farkları (çift boşluk, sondaki boşluk) aktarımda temizlenir.
+          Aktarım tekrar çalıştırılabilir: aynı adlı kayıtlar çoğaltılmaz, güncellenir. Temel kitaptaki reçeteler Excel&apos;deki haliyle yenilenir;
+          diğer kitaplarda yaptığınız değişiklikler etkilenmez. Yazım farkları (çift boşluk, sondaki boşluk) aktarımda temizlenir.
         </p>
       </div>
     </div>

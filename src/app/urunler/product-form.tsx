@@ -91,12 +91,14 @@ export function NewProductForm({
   libraries,
   recipes,
   defaultSourceId,
+  defaultLibraryId,
 }: {
   categories: Cat[];
   tags: Tag[];
   libraries: { id: number; label: string }[];
   recipes: RecipeOption[];
   defaultSourceId?: number;
+  defaultLibraryId?: number;
 }) {
   const [state, action] = useActionState<FormState, FormData>(createProduct, undefined);
   const [mode, setMode] = useState<"kopya" | "bos">(defaultSourceId ? "kopya" : "kopya");
@@ -125,7 +127,7 @@ export function NewProductForm({
         </div>
         {mode === "kopya" && (
           <div>
-            <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Kaynak reçete ara (ürün veya kütüphane adı)…" className="input mb-2" />
+            <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Kaynak reçete ara (ürün veya kitap adı)…" className="input mb-2" />
             <select
               name="sourceRecipeId"
               size={10}
@@ -153,8 +155,8 @@ export function NewProductForm({
           </div>
         )}
         <label className="block max-w-sm">
-          <span className="label">Yeni reçetenin kaydedileceği kütüphane</span>
-          <select name="libraryId" className="input" defaultValue={libraries[0]?.id}>
+          <span className="label">Yeni reçetenin kaydedileceği kitap</span>
+          <select name="libraryId" className="input" defaultValue={defaultLibraryId ?? libraries[0]?.id}>
             {libraries.map((l) => (
               <option key={l.id} value={l.id}>
                 {l.label}

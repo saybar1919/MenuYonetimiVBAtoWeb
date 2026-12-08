@@ -15,7 +15,7 @@ export async function categoriesWithTypes() {
   return db.category.findMany({ orderBy: { sort: "asc" }, include: { types: { orderBy: { name: "asc" } } } });
 }
 
-/** Kütüphaneleri ağaç sırasıyla, girintili adlarıyla döndürür. */
+/** Kitapları ağaç sırasıyla, girintili adlarıyla döndürür. */
 export async function librariesTree() {
   const libs = await db.recipeLibrary.findMany({ orderBy: { name: "asc" } });
   const out: { id: number; name: string; parentId: number | null; depth: number; label: string }[] = [];

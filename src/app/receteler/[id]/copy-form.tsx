@@ -5,12 +5,12 @@ import { Message, SubmitButton } from "@/components/form-status";
 
 export function CopyToLibraryForm({ recipeId, libraries }: { recipeId: number; libraries: { id: number; label: string }[] }) {
   const [state, action] = useActionState<FormState, FormData>(copyRecipeToLibrary, undefined);
-  if (libraries.length === 0) return <p className="text-xs text-stone-500">Bu ürünün tüm kütüphanelerde kendi reçetesi var.</p>;
+  if (libraries.length === 0) return <p className="text-xs text-stone-500">Bu ürünün tüm kitaplarda kendi reçetesi var.</p>;
   return (
     <form action={action} className="flex flex-wrap items-end gap-2">
       <input type="hidden" name="recipeId" value={recipeId} />
       <label>
-        <span className="label">Hedef kütüphane</span>
+        <span className="label">Hedef kitap</span>
         <select name="libraryId" className="input w-56">
           {libraries.map((l) => (
             <option key={l.id} value={l.id}>

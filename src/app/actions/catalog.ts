@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { cleanName, parseNumber } from "@/lib/text";
+import { libraryChain } from "@/lib/cost";
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
@@ -13,7 +14,7 @@ function friendly(e: unknown): string {
   return msg;
 }
 
-/** Bir reçeteyi (malzemeleri, miktarları, porsiyon ve besin değerleriyle) başka bir ürüne/kütüphaneye kopyalar. */
+/** Bir reçeteyi (malzemeleri, miktarları, porsiyon ve besin değerleriyle) başka bir ürüne/kitaba kopyalar. */
 async function copyRecipe(sourceId: number, productId: number, libraryId: number) {
   const src = await db.recipe.findUniqueOrThrow({ where: { id: sourceId }, include: { lines: true } });
   return db.recipe.create({
@@ -43,7 +44,7 @@ export async function createProduct(_: FormState, fd: FormData): Promise<FormSta
   const libraryId = Number(fd.get("libraryId"));
   if (!name) return { error: "Ürün adı boş olamaz." };
   if (!categoryId) return { error: "Kategori seçin." };
-  if (!libraryId) return { error: "Reçetenin kaydedileceği kütüphaneyi seçin." };
+  if (!libraryId) return { error: "Reçetenin kaydedileceği kitabı seçin." };
   let recipeId: number;
   try {
     const product = await db.product.create({
@@ -98,16 +99,18 @@ export async function createProductType(_: FormState, fd: FormData): Promise<For
   return { ok: `"${name}" türü eklendi.` };
 }
 
-// ---------------------------------------------------------------- Kütüphaneler
+// ---------------------------------------------------------------- Kitaplar
 
 export async function createLibrary(_: FormState, fd: FormData): Promise<FormState> {
   const name = cleanName(fd.get("name"));
   const parentId = Number(fd.get("parentId")) || null;
-  if (!name) return { error: "Kütüphane adı boş olamaz." };
+  const copyFromId = Number(fd.get("copyFromId")) || null;
+  if (!name) return { error: "Kitap adı boş olamaz." };
   let id: number;
   try {
     const lib = await db.recipeLibrary.create({ data: { name, parentId, note: cleanName(fd.get("note")) || null } });
     id = lib.id;
+    if (copyFromId) await copyLibraryRecipes(copyFromId, id);
   } catch (e) {
     return { error: friendly(e) };
   }
@@ -119,11 +122,11 @@ export async function updateLibrary(_: FormState, fd: FormData): Promise<FormSta
   const id = Number(fd.get("id"));
   const name = cleanName(fd.get("name"));
   const parentId = Number(fd.get("parentId")) || null;
-  if (!name) return { error: "Kütüphane adı boş olamaz." };
-  // döngü kontrolü: üst kütüphane bu kütüphanenin altında olmamalı
+  if (!name) return { error: "Kitap adı boş olamaz." };
+  // döngü kontrolü: üst kitap bu kitabın altında olmamalı
   let cur = parentId;
   while (cur) {
-    if (cur === id) return { error: "Bir kütüphane kendi alt kütüphanesine bağlanamaz." };
+    if (cur === id) return { error: "Bir kitap kendi alt kitabına bağlanamaz." };
     cur = (await db.recipeLibrary.findUnique({ where: { id: cur } }))?.parentId ?? null;
   }
   try {
@@ -135,22 +138,72 @@ export async function updateLibrary(_: FormState, fd: FormData): Promise<FormSta
   return { ok: "Kaydedildi." };
 }
 
+/**
+ * Kaynak kitapta geçerli olan tüm reçeteleri (kaynak bir üst kitaba bağlıysa oradan gelenler dahil)
+ * hedef kitaba kopyalar. Hedefte zaten reçetesi olan yemekler atlanır.
+ */
+async function copyLibraryRecipes(sourceLibraryId: number, targetLibraryId: number) {
+  const chain = await libraryChain(sourceLibraryId);
+  const recipes = await db.recipe.findMany({ where: { libraryId: { in: chain } }, select: { id: true, productId: true, libraryId: true } });
+  const existing = new Set(
+    (await db.recipe.findMany({ where: { libraryId: targetLibraryId }, select: { productId: true } })).map((r) => r.productId),
+  );
+  const best = new Map<number, { id: number; rank: number }>();
+  for (const r of recipes) {
+    const rank = chain.indexOf(r.libraryId);
+    const cur = best.get(r.productId);
+    if (!cur || rank < cur.rank) best.set(r.productId, { id: r.id, rank });
+  }
+  for (const [productId, r] of best) {
+    if (existing.has(productId)) continue;
+    await copyRecipe(r.id, productId, targetLibraryId);
+  }
+  return best.size;
+}
+
+/** Kitap sayfasından: var olan bir yemeği bu kitaba ekler (başka kitaptaki reçetesini kopyalayarak ya da boş reçeteyle). */
+export async function addProductToLibrary(_: FormState, fd: FormData): Promise<FormState> {
+  const libraryId = Number(fd.get("libraryId"));
+  const productId = Number(fd.get("productId"));
+  const sourceRecipeId = Number(fd.get("sourceRecipeId")) || null;
+  if (!libraryId || !productId) return { error: "Yemek seçin." };
+  const exists = await db.recipe.findUnique({ where: { productId_libraryId: { productId, libraryId } } });
+  if (exists) return { error: "Bu yemeğin bu kitapta zaten reçetesi var." };
+  const r = sourceRecipeId ? await copyRecipe(sourceRecipeId, productId, libraryId) : await db.recipe.create({ data: { productId, libraryId } });
+  revalidatePath(`/kutuphaneler/${libraryId}`);
+  revalidatePath(`/urunler/${productId}`);
+  redirect(`/receteler/${r.id}`);
+}
+
+/** Başka bir kitaptaki tüm reçeteleri bu kitaba kopyalar (bu kitapta olmayanları). */
+export async function importLibraryRecipes(_: FormState, fd: FormData): Promise<FormState> {
+  const libraryId = Number(fd.get("libraryId"));
+  const sourceId = Number(fd.get("sourceId"));
+  if (!libraryId || !sourceId || libraryId === sourceId) return { error: "Kaynak kitap seçin." };
+  const before = await db.recipe.count({ where: { libraryId } });
+  await copyLibraryRecipes(sourceId, libraryId);
+  const after = await db.recipe.count({ where: { libraryId } });
+  revalidatePath(`/kutuphaneler/${libraryId}`);
+  revalidatePath("/kutuphaneler");
+  return { ok: `${after - before} reçete kopyalandı. Bu kitapta zaten olan yemekler değiştirilmedi.` };
+}
+
 // ---------------------------------------------------------------- Reçeteler
 
-/** Mevcut bir reçeteyi başka bir kütüphaneye kopyalar (o kütüphaneye özel farklı reçete oluşturmak için). */
+/** Mevcut bir reçeteyi başka bir kitaba kopyalar (o kitaba özel farklı reçete oluşturmak için). */
 export async function copyRecipeToLibrary(_: FormState, fd: FormData): Promise<FormState> {
   const recipeId = Number(fd.get("recipeId"));
   const libraryId = Number(fd.get("libraryId"));
   const src = await db.recipe.findUnique({ where: { id: recipeId } });
-  if (!src || !libraryId) return { error: "Kütüphane seçin." };
+  if (!src || !libraryId) return { error: "Kitap seçin." };
   const exists = await db.recipe.findUnique({ where: { productId_libraryId: { productId: src.productId, libraryId } } });
-  if (exists) return { error: "Bu ürünün o kütüphanede zaten bir reçetesi var." };
+  if (exists) return { error: "Bu ürünün o kitapta zaten bir reçetesi var." };
   const copy = await copyRecipe(recipeId, src.productId, libraryId);
   revalidatePath(`/urunler/${src.productId}`);
   redirect(`/receteler/${copy.id}`);
 }
 
-/** Bir ürün için belirtilen kütüphanede boş reçete açar. */
+/** Bir ürün için belirtilen kitapta boş reçete açar. */
 export async function createEmptyRecipe(fd: FormData) {
   const productId = Number(fd.get("productId"));
   const libraryId = Number(fd.get("libraryId"));
@@ -205,7 +258,7 @@ export async function deleteRecipe(fd: FormData) {
   redirect(`/urunler/${r.productId}`);
 }
 
-/** Ürün sayfasından: üst kütüphaneden gelen reçeteyi bu kütüphaneye kopyalayıp düzenlemeye açar. */
+/** Ürün sayfasından: üst kitaptan gelen reçeteyi bu kitaba kopyalayıp düzenlemeye açar. */
 export async function overrideRecipeInLibrary(fd: FormData) {
   const recipeId = Number(fd.get("recipeId"));
   const libraryId = Number(fd.get("libraryId"));

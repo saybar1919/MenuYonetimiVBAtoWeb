@@ -22,7 +22,7 @@ export function ExcelImportForm() {
           <ul className="list-inside list-disc">
             <li>{r.materials} malzeme, {r.prices} aylık fiyat</li>
             <li>{r.products} ürün (besin değeri sayfalarından)</li>
-            <li>{r.recipes} reçete → &quot;Temel&quot; kütüphane</li>
+            <li>{r.recipes} reçete → &quot;Temel&quot; kitabı</li>
             <li>
               {r.menus} menü, {r.menuDays} kayıtlı menü günü
             </li>

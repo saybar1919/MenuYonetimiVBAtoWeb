@@ -22,7 +22,7 @@ export default async function MenulerPage() {
         <summary className="cursor-pointer text-sm font-medium">+ Yeni menü</summary>
         <div className="mt-3">
           {libraries.length === 0 ? (
-            <p className="text-sm text-red-600">Önce bir reçete kütüphanesi oluşturun.</p>
+            <p className="text-sm text-red-600">Önce bir reçete kitabı oluşturun.</p>
           ) : (
             <NewMenuForm libraries={libraries} categories={categories} />
           )}
@@ -34,7 +34,7 @@ export default async function MenulerPage() {
             <tr>
               <th>Menü</th>
               <th>Öğün</th>
-              <th>Reçete kütüphanesi</th>
+              <th>Reçete kitabı</th>
               <th className="text-right">Çeşit</th>
               <th className="text-right">Planlı gün</th>
               <th>Son planlı gün</th>

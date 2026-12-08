@@ -150,7 +150,7 @@ export function PlanGrid({
                                 {c.missing.length > 0 && ` (${c.missing.length} fiyatsız)`}
                               </span>
                             )}
-                            {c.inheritedFrom && <span className="text-stone-400" title={`Reçete ${c.inheritedFrom} kütüphanesinden`}>↑</span>}
+                            {c.inheritedFrom && <span className="text-stone-400" title={`Reçete ${c.inheritedFrom} kitabından`}>↑</span>}
                           </div>
                         )}
                       </td>

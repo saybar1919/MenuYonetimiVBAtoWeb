@@ -38,7 +38,7 @@ export default async function Home() {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         <Stat label="Menü" value={menus} />
         <Stat label="Ürün" value={products} />
-        <Stat label="Reçete" value={recipes} hint={`${libraries} kütüphane`} />
+        <Stat label="Reçete" value={recipes} hint={`${libraries} kitap`} />
         <Stat label="Malzeme" value={materials} />
         <Stat label="Son fiyat aktarımı" value={lastImport ? formatDateTR(lastImport.createdAt) : "–"} />
       </div>

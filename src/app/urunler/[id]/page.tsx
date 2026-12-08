@@ -26,7 +26,7 @@ export default async function UrunPage({ params }: PageProps<"/urunler/[id]">) {
   ]);
 
   const byLib = new Map(product.recipes.map((r) => [r.libraryId, r]));
-  // Her kütüphanede geçerli reçete: kendi reçetesi ya da üst kütüphaneden gelen
+  // Her kitapta geçerli reçete: kendi reçetesi ya da üst kitaptan gelen
   const effective = libraries.map((l) => {
     let cur: number | null = l.id;
     while (cur) {
@@ -70,16 +70,16 @@ export default async function UrunPage({ params }: PageProps<"/urunler/[id]">) {
         />
       </div>
 
-      <h2 className="mb-1 font-semibold">Kütüphanelere göre reçete</h2>
+      <h2 className="mb-1 font-semibold">Kitaplara göre reçete</h2>
       <p className="mb-2 text-sm text-stone-600">
-        Bir menü, kendi kütüphanesinde bu ürünün reçetesi yoksa üst kütüphanedeki reçeteyi kullanır. Bir kuruma özel farklı reçete için ilgili satırda
-        &quot;Farklı reçete oluştur&quot;a basın.
+        Her reçete kitabı bu yemeğin kendi reçetesini tutar; menü hangi kitapla hazırlandıysa o kitaptaki reçete kullanılır. Kitapta reçete
+        yoksa &quot;Reçete oluştur&quot; ile açın ya da başka kitaptaki reçeteyi kopyalayın.
       </p>
       <div className="card overflow-x-auto p-0">
         <table className="table">
           <thead>
             <tr>
-              <th>Kütüphane</th>
+              <th>Kitap</th>
               <th>Geçerli reçete</th>
               <th className="text-right">Porsiyon</th>
               <th className="text-right">Malzeme</th>
@@ -95,7 +95,7 @@ export default async function UrunPage({ params }: PageProps<"/urunler/[id]">) {
                   {!recipe ? (
                     <span className="badge badge-err">reçete yok</span>
                   ) : inherited ? (
-                    <span className="text-stone-500">↑ {recipe.library.name} kütüphanesinden</span>
+                    <span className="text-stone-500">↑ {recipe.library.name} kitabından</span>
                   ) : (
                     <Link href={`/receteler/${recipe.id}`} className="link font-medium">
                       Kendi reçetesi

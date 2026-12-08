@@ -25,13 +25,14 @@ export default async function YeniUrunPage({ searchParams }: PageProps<"/urunler
         subtitle="Yeni bir yemeği, var olan herhangi bir reçeteyi kopyalayıp düzenleyerek hızlıca oluşturabilirsiniz."
       />
       {libraries.length === 0 ? (
-        <p className="text-sm text-red-600">Önce bir reçete kütüphanesi oluşturun.</p>
+        <p className="text-sm text-red-600">Önce bir reçete kitabı oluşturun.</p>
       ) : (
         <NewProductForm
           categories={categories.map((c) => ({ id: c.id, name: c.name, types: c.types.map((t) => ({ id: t.id, name: t.name })) }))}
           tags={tags}
           libraries={libraries}
           defaultSourceId={Number(sp.kaynak) || undefined}
+          defaultLibraryId={Number(sp.kitap) || undefined}
           recipes={recipes.map((r) => ({ id: r.id, product: r.product.name, library: r.library.name, category: r.product.category.name }))}
         />
       )}

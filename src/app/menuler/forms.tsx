@@ -31,7 +31,7 @@ function MenuFields({ libraries, initial }: { libraries: Lib[]; initial?: { name
         <input name="listName" defaultValue={initial?.listName ?? ""} className="input" />
       </label>
       <label className="md:col-span-2">
-        <span className="label">Reçete kütüphanesi (maliyet ve besin bu kütüphanedeki reçetelerle hesaplanır)</span>
+        <span className="label">Reçete kitabı (maliyet ve besin bu kitaptaki reçetelerle hesaplanır)</span>
         <select name="libraryId" defaultValue={initial?.libraryId ?? libraries[0]?.id} className="input">
           {libraries.map((l) => (
             <option key={l.id} value={l.id}>

@@ -88,7 +88,7 @@ export default async function MalzemePage({ params }: PageProps<"/malzemeler/[id
               <thead>
                 <tr>
                   <th>Ürün</th>
-                  <th>Kütüphane</th>
+                  <th>Kitap</th>
                   <th className="text-right">Porsiyon miktarı</th>
                 </tr>
               </thead>

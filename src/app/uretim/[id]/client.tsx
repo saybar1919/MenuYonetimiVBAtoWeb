@@ -42,7 +42,7 @@ export function PortionsEditor({ orderId, menus, editable }: { orderId: number; 
                 <div>
                   <div className="font-semibold">{m.name}</div>
                   <div className="text-xs text-stone-500">
-                    Reçete kütüphanesi: {m.library} · Menüdeki tahmini sayı: {formatNum(m.estimated, 0)}
+                    Reçete kitabı: {m.library} · Menüdeki tahmini sayı: {formatNum(m.estimated, 0)}
                   </div>
                 </div>
                 <label className="text-right">

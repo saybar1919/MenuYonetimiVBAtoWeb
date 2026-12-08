@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
  *
  * - Malzemenin bir gündeki fiyatı: o tarihe kadarki (o gün dahil) en son alış fiyatı.
  * - Ürün porsiyon maliyeti: Σ (reçete miktarı × malzemenin o günkü birim fiyatı).
- * - Ürünün reçetesi menünün kütüphanesinde, yoksa üst kütüphanelerde aranır.
+ * - Ürünün reçetesi menünün kitabında, yoksa üst kitaplarda aranır.
  */
 
 export type PriceBook = Map<number, { t: number; price: number }[]>;
@@ -45,7 +45,7 @@ export function priceAt(book: PriceBook, materialId: number, date: Date): number
   return found >= 0 ? list[found].price : null;
 }
 
-/** Kütüphane zinciri: [kütüphane, üst kütüphane, onun üstü, ...] */
+/** Kitap zinciri: [kitap, üst kitap, onun üstü, ...] */
 export async function libraryChain(libraryId: number): Promise<number[]> {
   const all = await db.recipeLibrary.findMany({ select: { id: true, parentId: true } });
   const parentOf = new Map(all.map((l) => [l.id, l.parentId]));
@@ -63,7 +63,7 @@ export type ResolvedRecipe = {
   productId: number;
   libraryId: number;
   libraryName: string;
-  inherited: boolean; // reçete üst kütüphaneden geliyorsa true
+  inherited: boolean; // reçete üst kitaptan geliyorsa true
   portionGram: number | null;
   energy: number | null;
   protein: number | null;
@@ -72,7 +72,7 @@ export type ResolvedRecipe = {
   lines: { materialId: number; materialName: string; quantity: number }[];
 };
 
-/** Ürünlerin, verilen kütüphanede geçerli olan reçetelerini bulur. */
+/** Ürünlerin, verilen kitapta geçerli olan reçetelerini bulur. */
 export async function resolveRecipes(productIds: number[], libraryId: number): Promise<Map<number, ResolvedRecipe>> {
   const result = new Map<number, ResolvedRecipe>();
   if (productIds.length === 0) return result;

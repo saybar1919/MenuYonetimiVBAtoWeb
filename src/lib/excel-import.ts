@@ -7,10 +7,10 @@ import { cleanName, nameKey, parseDate, parseNumber } from "@/lib/text";
  * "MENÜ HAZIRLAMA" Excel dosyasından (.xlsm) verileri okur ve veritabanına aktarır:
  *  - Malzemeler ve aylık fiyatları (MALZEME FİYATLARI)
  *  - Ürünler, porsiyon gramı, içerik/tür ve besin değerleri (8 adet "-BESİN DEĞERLERİ" sayfası)
- *  - Reçeteler -> "Temel" kütüphane (REÇETELER)
+ *  - Reçeteler -> "Temel" kitap (REÇETELER)
  *  - Menü tanımları (ÖNDEĞERLER) ve kayıtlı günlük planlar (1 vt … 25 vt)
  *
- * Tekrar çalıştırılabilir: aynı adlı kayıtlar güncellenir, Temel kütüphanedeki reçeteler yenilenir.
+ * Tekrar çalıştırılabilir: aynı adlı kayıtlar güncellenir, Temel kitaptaki reçeteler yenilenir.
  */
 
 export const TEMEL_LIBRARY = "Temel";
@@ -325,7 +325,7 @@ export async function importWorkbook(buffer: Buffer): Promise<ImportReport> {
     report.products++;
   }
 
-  // Temel kütüphane ve reçeteler
+  // Temel kitap ve reçeteler
   const lib =
     (await db.recipeLibrary.findUnique({ where: { name: TEMEL_LIBRARY } })) ??
     (await db.recipeLibrary.create({ data: { name: TEMEL_LIBRARY, note: "Excel dosyasından aktarılan ortak reçeteler" } }));

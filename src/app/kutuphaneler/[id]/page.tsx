@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { PageHeader } from "@/components/ui";
 import { currentPrices, librariesTree } from "@/lib/catalog";
 import { formatNum, formatTL } from "@/lib/text";
-import { LibraryForm } from "../forms";
+import { AddProductForm, ImportLibraryForm, LibraryForm } from "../forms";
 
 export default async function KutuphanePage({ params }: PageProps<"/kutuphaneler/[id]">) {
   const id = Number((await params).id);
@@ -17,7 +17,15 @@ export default async function KutuphanePage({ params }: PageProps<"/kutuphaneler
     },
   });
   if (!lib) notFound();
-  const [tree, prices] = await Promise.all([librariesTree(), currentPrices()]);
+  const [tree, prices, products] = await Promise.all([
+    librariesTree(),
+    currentPrices(),
+    db.product.findMany({
+      where: { active: true, recipes: { none: { libraryId: id } } },
+      select: { id: true, name: true, category: { select: { name: true } }, recipes: { select: { id: true, library: { select: { name: true } } } } },
+      orderBy: { name: "asc" },
+    }),
+  ]);
   const cost = (lines: { materialId: number; quantity: unknown }[]) =>
     lines.reduce((s, l) => s + Number(l.quantity) * (prices.get(l.materialId)?.price ?? 0), 0);
 
@@ -25,29 +33,51 @@ export default async function KutuphanePage({ params }: PageProps<"/kutuphaneler
     <div className="max-w-5xl">
       <PageHeader
         title={lib.name}
-        back={{ href: "/kutuphaneler", label: "Kütüphaneler" }}
+        back={{ href: "/kutuphaneler", label: "Kitaplar" }}
         subtitle={
           lib.parent ? (
             <>
-              Bu kütüphanede olmayan reçeteler <b>{lib.parent.name}</b> kütüphanesinden alınır.
+              Bu kitapta reçetesi olmayan yemekler <b>{lib.parent.name}</b> kitabından alınır.
             </>
           ) : (
-            "Bağımsız (en üst) kütüphane."
+            "Bu kitabı kullanan menülerde yalnız bu kitaptaki reçeteler kullanılır."
           )
         }
       />
       <div className="card mb-6">
         <LibraryForm libraries={tree} initial={{ id: lib.id, name: lib.name, parentId: lib.parentId, note: lib.note }} />
         {lib.menus.length > 0 && (
-          <p className="mt-3 text-xs text-stone-600">Bu kütüphaneyi kullanan menüler: {lib.menus.map((m) => m.name).join(", ")}</p>
+          <p className="mt-3 text-xs text-stone-600">Bu kitabı kullanan menüler: {lib.menus.map((m) => m.name).join(", ")}</p>
         )}
       </div>
-      <h2 className="mb-2 font-semibold">Bu kütüphanedeki reçeteler ({lib.recipes.length})</h2>
-      {lib.parent && (
-        <p className="mb-2 text-sm text-stone-600">
-          Kuruma özel reçete eklemek için ürünün sayfasında bu kütüphanenin satırındaki &quot;Farklı reçete oluştur&quot; düğmesini kullanın.
-        </p>
-      )}
+      <details className="card mb-4" open={lib.recipes.length === 0}>
+        <summary className="cursor-pointer text-sm font-medium">+ Bu kitaba yemek ekle</summary>
+        <div className="mt-3 space-y-4">
+          <AddProductForm
+            libraryId={lib.id}
+            products={products.map((p) => ({
+              id: p.id,
+              name: p.name,
+              category: p.category.name,
+              recipes: p.recipes.map((r) => ({ id: r.id, library: r.library.name })),
+            }))}
+          />
+          <p className="text-xs text-stone-600">
+            Listede olmayan yeni bir yemek mi?{" "}
+            <Link className="link" href={`/urunler/yeni?kitap=${lib.id}`}>
+              Yeni yemek oluştur
+            </Link>{" "}
+            (reçetesi bu kitaba kaydedilir).
+          </p>
+          {tree.length > 1 && (
+            <div className="border-t border-stone-200 pt-3">
+              <p className="mb-2 text-xs text-stone-600">Ya da başka bir kitabın, bu kitapta olmayan tüm reçetelerini tek seferde kopyalayın:</p>
+              <ImportLibraryForm libraryId={lib.id} libraries={tree.filter((l) => l.id !== lib.id).map((l) => ({ id: l.id, name: l.name }))} />
+            </div>
+          )}
+        </div>
+      </details>
+      <h2 className="mb-2 font-semibold">Bu kitaptaki yemekler ve reçeteler ({lib.recipes.length})</h2>
       <div className="card overflow-x-auto p-0">
         <table className="table">
           <thead>

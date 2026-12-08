@@ -7,7 +7,7 @@ const items = [
   { href: "/menuler", label: "Menüler ve planlama" },
   { href: "/uretim", label: "Üretim emirleri" },
   { href: "/urunler", label: "Ürünler (yemekler)" },
-  { href: "/kutuphaneler", label: "Reçete kütüphaneleri" },
+  { href: "/kutuphaneler", label: "Reçete kitapları" },
   { href: "/malzemeler", label: "Malzemeler" },
   { href: "/fiyatlar", label: "Fiyat aktarımı" },
   { href: "/stok/durum", label: "Depo: stok durumu" },

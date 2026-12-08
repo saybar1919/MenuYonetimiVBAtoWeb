@@ -17,7 +17,7 @@ function readMenu(fd: FormData) {
   const name = cleanName(fd.get("name"));
   if (!name) throw new Error("Menü adı boş olamaz.");
   const libraryId = Number(fd.get("libraryId"));
-  if (!libraryId) throw new Error("Reçete kütüphanesi seçin.");
+  if (!libraryId) throw new Error("Reçete kitabı seçin.");
   return {
     name,
     institution: cleanName(fd.get("institution")) || null,

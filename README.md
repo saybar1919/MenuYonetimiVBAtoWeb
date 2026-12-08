@@ -8,8 +8,8 @@ Catering için menü planlama, reçete ve maliyet uygulaması. "MENÜ HAZIRLAMA 
 | --- | --- |
 | **Menüler ve planlama** | Her kurum/öğün bir menü. Ay ay tablo: günler × çeşitler. Her gün tahmini üretim sayısı ve yemekler seçilir; değişiklikler otomatik kaydedilir. Günlük porsiyon maliyeti, günlük toplam maliyet ve enerji canlı hesaplanır. Üstte menünün toplam maliyeti, toplam porsiyonu ve ortalama porsiyon maliyeti görünür. |
 | **Ürünler (yemekler)** | Menüde görünen ortak yemek adları; kategori, tür, içerik etiketleri. Yeni yemek, var olan herhangi bir reçete kopyalanarak oluşturulabilir. |
-| **Reçete kütüphaneleri** | "Temel" kütüphane ortak reçeteleri tutar. Kuruma özel kütüphaneler yalnız farklı olan reçeteleri içerir, geri kalanını üst kütüphaneden alır. Her menünün hangi kütüphaneyi kullanacağı menü ayarlarında seçilir. |
-| **Reçete düzenleyici** | Porsiyon başı malzeme miktarları, porsiyon gramı, 100 g besin değerleri; bugünkü fiyatlarla canlı porsiyon maliyeti. Başka kütüphaneye kopyalama. |
+| **Reçete kitapları** | Her kitap (örn. "BP standart", "DSİ İhale eki") kendi yemeklerini ve reçetelerini tutar. Yeni kitap boş açılabilir ya da başka bir kitabın tüm reçeteleri kopyalanarak başlatılır; kitap sayfasından yemek eklenir (başka kitaptaki reçeteyi kopyalayarak ya da boş). Menü açılırken hangi kitapla hazırlanacağı seçilir; aynı menü farklı kitapla farklı ihraciye ve maliyet verir. İsteğe bağlı olarak bir kitap üst kitaba bağlanabilir (eksik reçeteler oradan alınır). |
+| **Reçete düzenleyici** | Porsiyon başı malzeme miktarları, porsiyon gramı, 100 g besin değerleri; bugünkü fiyatlarla canlı porsiyon maliyeti. Başka kitaba kopyalama. |
 | **Malzemeler** | Malzeme kartı: reçete birimi, **ERP kodu (Logo stok kodu)**, alış birimi ve çevrim çarpanı (örn. 1 KOLİ = 12 KİLOGRAM), fiyat geçmişi. |
 | **Fiyat aktarımı** | Logo'dan alınan son alış fiyatı raporu (Excel/CSV) yüklenir, ERP koduyla eşleştirilir. Eşleşmeyen kodlar listelenir. |
 | **Üretim emirleri** | Bir günün (örn. yarının) menülerinden üretim emri açılır; menüdeki tahmini sayı yerine gerçek üretim sayısı girilir (menü bazında ya da yemek bazında). Emir onaylanınca reçetelerden hammadde listesi hesaplanıp depo çekme listesi olarak sabitlenir; mutfak üretim listesi ve depo teslim listesi yazdırılır. Gün sonunda depodan gerçekten çıkan miktarlar (listede olmayan ek malzemeler dahil) girilip maliyet kesinleştirilir: planlanan ve fiili maliyet, fark ve kişi başı maliyet görünür. **Sarf dağıtımı** ekranında satırlarda malzemeler, sütunlarda yemekler, kesişimde reçeteden gelen miktar; sağda reçeteler toplamı, reel alınan ve fark. Operatör farkı yemeklere dağıtıp sıfırlar (satır/tümü için orantılı dağıt düğmesi var; dağıtılmayan satırlar orantılı sayılır). Altta yemek bazında reçete ve fiili porsiyon maliyeti. |
@@ -22,7 +22,7 @@ Catering için menü planlama, reçete ve maliyet uygulaması. "MENÜ HAZIRLAMA 
 
 - **Birim fiyat:** malzemenin o güne kadarki (o gün dahil) en son alış fiyatı. Net fiyat, KDV hariç, iskontolar düşülmüş.
 - **Porsiyon maliyeti:** Σ (reçetedeki porsiyon başı miktar × birim fiyat).
-- **Reçete seçimi:** ürünün reçetesi önce menünün kütüphanesinde, yoksa üst kütüphanelerde aranır.
+- **Reçete seçimi:** ürünün reçetesi menünün reçete kitabından alınır (kitap bir üst kitaba bağlıysa eksikler oradan).
 - **Günlük maliyet:** günün çeşitlerinin porsiyon maliyetleri toplamı × tahmini üretim sayısı.
 - **Menü toplam maliyeti:** günlük maliyetlerin toplamı. **Toplam porsiyon:** günlük tahmini üretim sayılarının toplamı.
 - **Ortalama porsiyon maliyeti:** toplam maliyet ÷ toplam porsiyon.

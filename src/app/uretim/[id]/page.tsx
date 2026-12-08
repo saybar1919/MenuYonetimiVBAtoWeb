@@ -118,7 +118,7 @@ export default async function UretimEmriPage({ params }: PageProps<"/uretim/[id]
         <section>
           <h2 className="mb-1 font-semibold">Hammadde ihtiyacı (önizleme)</h2>
           <p className="mb-2 text-sm text-stone-600">
-            Her yemeğin, menünün kütüphanesindeki reçetesi × gerçek üretim sayısı. Emri onaylayınca bu liste depoya gönderilecek liste olarak sabitlenir.
+            Her yemeğin, menünün kitabındaki reçetesi × gerçek üretim sayısı. Emri onaylayınca bu liste depoya gönderilecek liste olarak sabitlenir.
           </p>
           {req.missing.length > 0 && (
             <p className="mb-2 text-sm text-amber-800">
