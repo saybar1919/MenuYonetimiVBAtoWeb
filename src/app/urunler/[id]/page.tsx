@@ -18,6 +18,17 @@ export default async function UrunPage({ params }: PageProps<"/urunler/[id]">) {
     },
   });
   if (!product) notFound();
+  // Aylara göre menüde kullanım sayısı (Excel'deki ay sütunlarının karşılığı)
+  const usage = await db.$queryRaw<{ ay: string; menu: string; adet: number }[]>`
+    SELECT to_char(d."date", 'YYYY-MM') AS ay, m."name" AS menu, COUNT(*)::int AS adet
+    FROM "MenuDayItem" i
+    JOIN "MenuDay" d ON d."id" = i."menuDayId"
+    JOIN "Menu" m ON m."id" = d."menuId"
+    WHERE i."productId" = ${id}
+    GROUP BY 1, 2 ORDER BY 1 DESC, 2`;
+  const months = [...new Set(usage.map((u) => u.ay))];
+  const usageMenus = [...new Set(usage.map((u) => u.menu))].sort();
+  const usageOf = (ay: string, menu: string) => usage.find((u) => u.ay === ay && u.menu === menu)?.adet ?? 0;
   const [categories, tags, libraries, prices] = await Promise.all([
     categoriesWithTypes(),
     db.contentTag.findMany({ orderBy: { name: "asc" } }),
@@ -82,6 +93,10 @@ export default async function UrunPage({ params }: PageProps<"/urunler/[id]">) {
               <th>Kitap</th>
               <th>Geçerli reçete</th>
               <th className="text-right">Porsiyon</th>
+              <th className="text-right" title="100 gramda">Enerji (kcal)</th>
+              <th className="text-right" title="100 gramda">Protein</th>
+              <th className="text-right" title="100 gramda">Yağ</th>
+              <th className="text-right" title="100 gramda">Karbonhidrat</th>
               <th className="text-right">Malzeme</th>
               <th className="text-right">Porsiyon maliyeti (bugün)</th>
               <th></th>
@@ -108,6 +123,11 @@ export default async function UrunPage({ params }: PageProps<"/urunler/[id]">) {
                   )}
                 </td>
                 <td className="text-right tabular-nums">{recipe?.portionGram ? `${formatNum(Number(recipe.portionGram), 0)} g` : ""}</td>
+                {(["energy", "protein", "fat", "carb"] as const).map((k) => (
+                  <td key={k} className="text-right tabular-nums">
+                    {recipe?.[k] != null ? formatNum(Number(recipe[k]), 1) : ""}
+                  </td>
+                ))}
                 <td className="text-right tabular-nums">{recipe?.lines.length ?? ""}</td>
                 <td className="text-right tabular-nums">{recipe && recipe.lines.length ? formatTL(cost(recipe.lines)) : ""}</td>
                 <td className="text-right">
@@ -129,6 +149,40 @@ export default async function UrunPage({ params }: PageProps<"/urunler/[id]">) {
           </tbody>
         </table>
       </div>
+      <h2 className="mb-1 mt-6 font-semibold">Aylara göre menüde kullanım</h2>
+      <p className="mb-2 text-sm text-stone-600">Rotasyon kontrolü için: bu yemeğin her ay kaç gün menüye konduğu.</p>
+      {months.length === 0 ? (
+        <p className="text-sm text-stone-500">Bu yemek henüz hiçbir menüde kullanılmamış.</p>
+      ) : (
+        <div className="card overflow-x-auto p-0">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Ay</th>
+                {usageMenus.map((m) => (
+                  <th key={m} className="text-right">
+                    {m}
+                  </th>
+                ))}
+                <th className="text-right">Toplam</th>
+              </tr>
+            </thead>
+            <tbody>
+              {months.map((ay) => (
+                <tr key={ay}>
+                  <td className="tabular-nums">{ay}</td>
+                  {usageMenus.map((m) => (
+                    <td key={m} className="text-right tabular-nums">
+                      {usageOf(ay, m) || ""}
+                    </td>
+                  ))}
+                  <td className="text-right font-medium tabular-nums">{usage.filter((u) => u.ay === ay).reduce((a, u) => a + u.adet, 0)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

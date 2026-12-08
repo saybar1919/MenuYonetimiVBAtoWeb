@@ -2,7 +2,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { PageHeader, Empty } from "@/components/ui";
 import { currentPrices } from "@/lib/catalog";
-import { formatNum, formatTL } from "@/lib/text";
+import { formatDateTR, formatNum, formatTL } from "@/lib/text";
 import type { Prisma } from "@/generated/prisma/client";
 
 export const metadata = { title: "Ürünler – Menü Yönetimi" };
@@ -32,6 +32,14 @@ export default async function UrunlerPage({ searchParams }: PageProps<"/urunler"
     db.category.findMany({ orderBy: { sort: "asc" } }),
     currentPrices(),
   ]);
+
+  // Menüde kullanım: son kullanım tarihi ve son 3 aydaki gün sayısı
+  const usageRows = await db.$queryRaw<{ productId: number; son: Date; adet3: number }[]>`
+    SELECT i."productId" AS "productId", MAX(d."date") AS son,
+      COUNT(*) FILTER (WHERE d."date" >= (SELECT MAX("date") FROM "MenuDay") - INTERVAL '3 months')::int AS adet3
+    FROM "MenuDayItem" i JOIN "MenuDay" d ON d."id" = i."menuDayId"
+    GROUP BY 1`;
+  const usage = new Map(usageRows.map((u) => [u.productId, u]));
 
   const costOf = (lines: { materialId: number; quantity: unknown }[]) => {
     let c = 0;
@@ -84,6 +92,8 @@ export default async function UrunlerPage({ searchParams }: PageProps<"/urunler"
                 <th>Kategori</th>
                 <th>Tür</th>
                 <th>İçerik</th>
+                <th className="text-right" title="Menüye konduğu son gün">Son kullanım</th>
+                <th className="text-right" title="Planlı son günden geriye 3 ayda kaç gün menüde">Son 3 ay</th>
                 <th>Reçeteler · bugünkü porsiyon maliyeti</th>
               </tr>
             </thead>
@@ -98,6 +108,8 @@ export default async function UrunlerPage({ searchParams }: PageProps<"/urunler"
                   <td className="text-stone-600">{p.category.name}</td>
                   <td className="text-stone-600">{p.productType?.name}</td>
                   <td className="text-xs text-stone-600">{p.contentTags.map((t) => t.name).join(", ")}</td>
+                  <td className="text-right text-xs tabular-nums text-stone-600">{usage.get(p.id) ? formatDateTR(usage.get(p.id)!.son) : ""}</td>
+                  <td className="text-right tabular-nums">{usage.get(p.id)?.adet3 || ""}</td>
                   <td>
                     <div className="flex flex-wrap gap-1">
                       {p.recipes.length === 0 && <span className="badge badge-err">reçete yok</span>}
