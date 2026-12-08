@@ -10,16 +10,22 @@ const items = [
   { href: "/kutuphaneler", label: "Reçete kütüphaneleri" },
   { href: "/malzemeler", label: "Malzemeler" },
   { href: "/fiyatlar", label: "Fiyat aktarımı" },
-  { href: "/stok", label: "Depo ilk mevcut" },
+  { href: "/stok/durum", label: "Depo: stok durumu" },
+  { href: "/girisler", label: "Depo: malzeme girişi" },
+  { href: "/stok", label: "Depo: ilk mevcut" },
   { href: "/ayarlar/excel", label: "Excel'den aktar" },
 ];
 
 export function Nav() {
   const path = usePathname();
+  // En uzun eşleşen bağlantı etkin sayılır (/stok ve /stok/durum ayrışsın)
+  const activeHref = items
+    .filter((i) => (i.href === "/" ? path === "/" : path === i.href || path.startsWith(i.href + "/")))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
   return (
     <nav className="flex flex-col gap-0.5">
       {items.map((i) => {
-        const active = i.href === "/" ? path === "/" : path.startsWith(i.href);
+        const active = i.href === activeHref;
         return (
           <Link
             key={i.href}
