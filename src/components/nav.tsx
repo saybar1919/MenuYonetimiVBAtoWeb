@@ -13,6 +13,8 @@ const items = [
   { href: "/fiyatlar", label: "Fiyat aktarımı" },
   { href: "/stok/durum", label: "Depo: stok durumu" },
   { href: "/girisler", label: "Depo: malzeme girişi" },
+  { href: "/stok/fark", label: "Depo: sayım farkı" },
+  { href: "/stok/ekstre", label: "Depo: stok ekstresi" },
   { href: "/stok", label: "Depo: ilk mevcut" },
   { href: "/ayarlar/excel", label: "Excel'den aktar" },
 ];
