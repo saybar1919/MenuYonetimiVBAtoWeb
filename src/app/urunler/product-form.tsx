@@ -24,7 +24,12 @@ export function ProductFields({
         <input name="name" defaultValue={initial?.name} className="input" required />
       </label>
       <label>
-        <span className="label">Kategori</span>
+        <span className="label">
+          Kategori{" "}
+          <a href="/tanimlar" className="link font-normal" target="_blank">
+            tanımla
+          </a>
+        </span>
         <select name="categoryId" value={categoryId} onChange={(e) => setCategoryId(Number(e.target.value))} className="input">
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
@@ -34,7 +39,12 @@ export function ProductFields({
         </select>
       </label>
       <label>
-        <span className="label">Tür (rotasyon için)</span>
+        <span className="label">
+          Tür (rotasyon için){" "}
+          <a href="/tanimlar" className="link font-normal" target="_blank">
+            tanımla
+          </a>
+        </span>
         <select name="productTypeId" defaultValue={initial?.productTypeId ?? ""} key={categoryId} className="input">
           <option value="">—</option>
           {types.map((t) => (
@@ -47,6 +57,15 @@ export function ProductFields({
       <fieldset className="md:col-span-2">
         <span className="label">İçerik etiketleri</span>
         <div className="flex flex-wrap gap-3 text-sm">
+          {tags.length === 0 && (
+            <span className="text-xs text-stone-500">
+              Henüz etiket yok.{" "}
+              <a href="/tanimlar" className="link" target="_blank">
+                Tanımlar
+              </a>{" "}
+              sayfasından ekleyebilirsiniz.
+            </span>
+          )}
           {tags.map((t) => (
             <label key={t.id} className="flex items-center gap-1">
               <input type="checkbox" name="tagIds" value={t.id} defaultChecked={initial?.tagIds.includes(t.id)} /> {t.name}

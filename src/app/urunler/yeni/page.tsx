@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { db } from "@/lib/db";
 import { PageHeader } from "@/components/ui";
 import { categoriesWithTypes, librariesTree } from "@/lib/catalog";
@@ -24,8 +25,22 @@ export default async function YeniUrunPage({ searchParams }: PageProps<"/urunler
         back={{ href: "/urunler", label: "Ürünler" }}
         subtitle="Yeni bir yemeği, var olan herhangi bir reçeteyi kopyalayıp düzenleyerek hızlıca oluşturabilirsiniz."
       />
-      {libraries.length === 0 ? (
-        <p className="text-sm text-red-600">Önce bir reçete kitabı oluşturun.</p>
+      {categories.length === 0 ? (
+        <p className="card text-sm text-amber-700">
+          Henüz yemek kategorisi tanımlı değil. Önce{" "}
+          <Link href="/tanimlar" className="link">
+            Kategori ve türler
+          </Link>{" "}
+          sayfasından kategorileri ekleyin (tek düğmeyle standart kategoriler eklenebilir).
+        </p>
+      ) : libraries.length === 0 ? (
+        <p className="card text-sm text-amber-700">
+          Önce bir{" "}
+          <Link href="/kutuphaneler" className="link">
+            reçete kitabı
+          </Link>{" "}
+          oluşturun.
+        </p>
       ) : (
         <NewProductForm
           categories={categories.map((c) => ({ id: c.id, name: c.name, types: c.types.map((t) => ({ id: t.id, name: t.name })) }))}

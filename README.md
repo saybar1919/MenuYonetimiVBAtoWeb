@@ -8,6 +8,7 @@ Catering için menü planlama, reçete ve maliyet uygulaması. "MENÜ HAZIRLAMA 
 | --- | --- |
 | **Menüler ve planlama** | Her kurum/öğün bir menü. Ay ay tablo: günler × çeşitler. Her gün tahmini üretim sayısı ve yemekler seçilir; değişiklikler otomatik kaydedilir. Günlük porsiyon maliyeti, günlük toplam maliyet ve enerji canlı hesaplanır. Üstte menünün toplam maliyeti, toplam porsiyonu ve ortalama porsiyon maliyeti görünür. |
 | **Ürünler (yemekler)** | Menüde görünen ortak yemek adları; kategori, tür, içerik etiketleri. Yeni yemek, var olan herhangi bir reçete kopyalanarak oluşturulabilir. |
+| **Kategori ve türler** | Yemek kategorileri (tek düğmeyle standart kategoriler), her kategorinin rotasyon türleri ve içerik etiketleri tanımlanır. |
 | **Reçete kitapları** | Her kitap (örn. "BP standart", "DSİ İhale eki") kendi yemeklerini ve reçetelerini tutar. Yeni kitap boş açılabilir ya da başka bir kitabın tüm reçeteleri kopyalanarak başlatılır; kitap sayfasından yemek eklenir (başka kitaptaki reçeteyi kopyalayarak ya da boş). Menü açılırken hangi kitapla hazırlanacağı seçilir; aynı menü farklı kitapla farklı ihraciye ve maliyet verir. İsteğe bağlı olarak bir kitap üst kitaba bağlanabilir (eksik reçeteler oradan alınır). |
 | **Reçete düzenleyici** | Porsiyon başı malzeme miktarları, porsiyon gramı, 100 g besin değerleri; bugünkü fiyatlarla canlı porsiyon maliyeti. Başka kitaba kopyalama. |
 | **Malzemeler** | Malzeme kartı: reçete birimi, **ERP kodu (Logo stok kodu)**, alış birimi ve çevrim çarpanı (örn. 1 KOLİ = 12 KİLOGRAM), fiyat geçmişi. |

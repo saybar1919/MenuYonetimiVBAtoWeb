@@ -1,3 +1,4 @@
+import { CATEGORIES } from "./categories";
 import ExcelJS from "exceljs";
 import { Readable } from "node:stream";
 import { db } from "@/lib/db";
@@ -15,16 +16,7 @@ import { cleanName, nameKey, parseDate, parseNumber } from "@/lib/text";
 
 export const TEMEL_LIBRARY = "Temel";
 
-const CATEGORIES = [
-  { name: "ANA YEMEK", group: "TABLDOT", sheet: "ANA-BESİN DEĞERLERİ" },
-  { name: "YARDIMCI YEMEK", group: "TABLDOT", sheet: "YARDIMCI-BESİN DEĞERLERİ" },
-  { name: "ÇORBA", group: "TABLDOT", sheet: "ÇORBA-BESİN DEĞERLERİ" },
-  { name: "TATLI", group: "TABLDOT", sheet: "TATLI-BESİN DEĞERLERİ" },
-  { name: "5. ÇEŞİT", group: "TABLDOT", sheet: "5.-BESİN DEĞERLERİ" },
-  { name: "KAHVALTI", group: "KAHVALTI", sheet: "KAHVALTI-BESİN DEĞERLERİ" },
-  { name: "KUMANYA", group: "KUMANYA", sheet: "KUMANYA-BESİN DEĞERLERİ" },
-  { name: "PASTANE", group: "PASTANE", sheet: "PASTANE-BESİN DEĞERLERİ" },
-];
+// CATEGORIES: standart kategoriler (@/lib/categories)
 const TABLDOT = CATEGORIES.slice(0, 5).map((c) => c.name);
 
 type Row = { n: number; v: unknown[] }; // v: 0 tabanlı hücre değerleri (A=0)
