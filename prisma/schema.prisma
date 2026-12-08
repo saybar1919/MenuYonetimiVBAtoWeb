@@ -1,0 +1,348 @@
+// Menü Yönetimi – veri modeli
+// Tüm bağlantılar ad yerine ID ile kurulur.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Yemek kategorisi: ANA YEMEK, ÇORBA, KAHVALTI ...
+model Category {
+  id        Int           @id @default(autoincrement())
+  name      String        @unique
+  group     String        @default("TABLDOT") // TABLDOT | KAHVALTI | KUMANYA | PASTANE
+  sort      Int           @default(0)
+  products  Product[]
+  types     ProductType[]
+  menuSlots MenuSlot[]
+}
+
+/// Ürün türü (kategori içinde): TAVUK, KÖFTE, PİRİNÇ ...
+model ProductType {
+  id         Int       @id @default(autoincrement())
+  name       String
+  categoryId Int
+  category   Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  products   Product[]
+
+  @@unique([categoryId, name])
+}
+
+/// İçerik etiketi: ZEYTİNYAĞLI, SALÇALI ...
+model ContentTag {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique
+  products Product[]
+}
+
+/// Ürün (yemek): menüde görünen ortak ad. Reçetesi kütüphanelerde tutulur.
+model Product {
+  id            Int           @id @default(autoincrement())
+  name          String        @unique
+  categoryId    Int
+  category      Category      @relation(fields: [categoryId], references: [id])
+  productTypeId Int?
+  productType   ProductType?  @relation(fields: [productTypeId], references: [id], onDelete: SetNull)
+  contentTags   ContentTag[]
+  active        Boolean       @default(true)
+  note          String?
+  recipes       Recipe[]
+  menuItems     MenuDayItem[]
+  orderItems    ProductionOrderItem[]
+  allocations   ProductionOrderAllocation[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+/// Malzeme kartı. Fiyatlar ERP koduyla eşleştirilerek içe aktarılır.
+model Material {
+  id             Int             @id @default(autoincrement())
+  name           String          @unique
+  category       String?
+  /// Reçetede kullanılan birim (KİLOGRAM, LİTRE, ADET ...)
+  unit           String          @default("KİLOGRAM")
+  /// Logo Tiger stok kodu
+  erpCode        String?         @unique
+  /// Alış birimi (örn. KOLİ). Boşsa reçete birimiyle aynıdır.
+  purchaseUnit   String?
+  /// 1 alış biriminde kaç reçete birimi var (örn. 1 koli = 12 kg ise 12)
+  purchaseFactor Decimal         @default(1) @db.Decimal(14, 6)
+  active         Boolean         @default(true)
+  prices         MaterialPrice[]
+  recipeLines    RecipeLine[]
+  stockCounts    StockCount[]
+  orderMaterials ProductionOrderMaterial[]
+  receiptLines   StockReceiptLine[]
+  allocations    ProductionOrderAllocation[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+}
+
+/// Tarihli malzeme fiyatı. Bir gün için geçerli fiyat, o tarihe kadarki en son fiyattır.
+model MaterialPrice {
+  id         Int          @id @default(autoincrement())
+  materialId Int
+  material   Material     @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  date       DateTime     @db.Date
+  /// Reçete birimi başına net fiyat (KDV hariç, iskontolar düşülmüş)
+  unitPrice  Decimal      @db.Decimal(14, 4)
+  /// Dosyada gelen ham fiyat ve birimi
+  rawPrice   Decimal?     @db.Decimal(14, 4)
+  rawUnit    String?
+  source     String       @default("DOSYA") // DOSYA | EXCEL | ELLE | ERP
+  importId   Int?
+  import     PriceImport? @relation(fields: [importId], references: [id], onDelete: SetNull)
+  createdAt  DateTime     @default(now())
+
+  @@unique([materialId, date])
+  @@index([materialId, date])
+}
+
+/// Fiyat aktarım geçmişi
+model PriceImport {
+  id           Int             @id @default(autoincrement())
+  fileName     String
+  rowCount     Int
+  matchedCount Int
+  /// Dosyada olup malzeme kartlarında bulunamayan ERP kodları
+  unmatched    Json            @default("[]")
+  createdAt    DateTime        @default(now())
+  prices       MaterialPrice[]
+}
+
+/// Reçete kütüphanesi. Üst kütüphanesi olan bir kütüphane yalnız farklı reçeteleri tutar.
+model RecipeLibrary {
+  id       Int             @id @default(autoincrement())
+  name     String          @unique
+  parentId Int?
+  parent   RecipeLibrary?  @relation("LibraryParent", fields: [parentId], references: [id], onDelete: Restrict)
+  children RecipeLibrary[] @relation("LibraryParent")
+  note     String?
+  recipes  Recipe[]
+  menus    Menu[]
+}
+
+/// Bir ürünün bir kütüphanedeki reçetesi
+model Recipe {
+  id             Int           @id @default(autoincrement())
+  productId      Int
+  product        Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  libraryId      Int
+  library        RecipeLibrary @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  portionGram    Decimal?      @db.Decimal(10, 2)
+  /// 100 gramdaki besin değerleri
+  energy         Decimal?      @db.Decimal(10, 2)
+  protein        Decimal?      @db.Decimal(10, 2)
+  fat            Decimal?      @db.Decimal(10, 2)
+  carb           Decimal?      @db.Decimal(10, 2)
+  note           String?
+  /// Kopyalandığı reçete (bilgi amaçlı; kaynak sonradan değişse de bu reçete etkilenmez)
+  sourceRecipeId Int?
+  sourceRecipe   Recipe?       @relation("RecipeSource", fields: [sourceRecipeId], references: [id], onDelete: SetNull)
+  copies         Recipe[]      @relation("RecipeSource")
+  lines          RecipeLine[]
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@unique([productId, libraryId])
+}
+
+/// Reçete satırı: porsiyon başına malzeme miktarı (malzemenin reçete biriminde)
+model RecipeLine {
+  id         Int      @id @default(autoincrement())
+  recipeId   Int
+  recipe     Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  materialId Int
+  material   Material @relation(fields: [materialId], references: [id], onDelete: Restrict)
+  quantity   Decimal  @db.Decimal(14, 6)
+  sort       Int      @default(0)
+}
+
+/// Menü: bir kurumun bir öğünü (örn. Yükselen Koleji – Öğlen)
+model Menu {
+  id          Int           @id @default(autoincrement())
+  name        String        @unique
+  institution String?
+  meal        String?
+  /// Basılı listede görünecek ad
+  listName    String?
+  libraryId   Int
+  library     RecipeLibrary @relation(fields: [libraryId], references: [id])
+  sort        Int           @default(0)
+  active      Boolean       @default(true)
+  slots       MenuSlot[]
+  days        MenuDay[]
+  orderItems  ProductionOrderItem[]
+}
+
+/// Menünün çeşit sütunu (Ana yemek, Çorba ... veya serbest)
+model MenuSlot {
+  id         Int           @id @default(autoincrement())
+  menuId     Int
+  menu       Menu          @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  sort       Int
+  label      String
+  /// Boşsa tüm ürünler seçilebilir
+  categoryId Int?
+  category   Category?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  items      MenuDayItem[]
+}
+
+/// Menünün bir günü
+model MenuDay {
+  id             Int           @id @default(autoincrement())
+  menuId         Int
+  menu           Menu          @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  date           DateTime      @db.Date
+  estimatedCount Int           @default(0)
+  items          MenuDayItem[]
+
+  @@unique([menuId, date])
+}
+
+/// Günün bir çeşidi
+model MenuDayItem {
+  id        Int      @id @default(autoincrement())
+  menuDayId Int
+  menuDay   MenuDay  @relation(fields: [menuDayId], references: [id], onDelete: Cascade)
+  slotId    Int
+  slot      MenuSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  productId Int
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@unique([menuDayId, slotId])
+}
+
+/// Depo (ambar)
+model Warehouse {
+  id     Int          @id @default(autoincrement())
+  name   String       @unique
+  active Boolean      @default(true)
+  counts StockCount[]
+  orders   ProductionOrder[]
+  receipts StockReceipt[]
+}
+
+/// Depo sayımı / ilk mevcut: belirli bir tarihte depodaki malzeme miktarı (malzemenin reçete biriminde)
+model StockCount {
+  id          Int       @id @default(autoincrement())
+  warehouseId Int
+  warehouse   Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  materialId  Int
+  material    Material  @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  date        DateTime  @db.Date
+  quantity    Decimal   @db.Decimal(14, 4)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([warehouseId, materialId, date])
+  @@index([materialId, date])
+}
+
+/// Üretim emri: bir günün menülerinden, gerçek üretim sayılarıyla mutfağa verilen emir.
+/// Durum: TASLAK (sayılar düzenlenir) -> ONAYLANDI (depo çekme listesi sabitlenir) -> KAPANDI (gün sonu fiili sarf girildi)
+model ProductionOrder {
+  id          Int                       @id @default(autoincrement())
+  date        DateTime                  @db.Date
+  warehouseId Int?
+  warehouse   Warehouse?                @relation(fields: [warehouseId], references: [id], onDelete: SetNull)
+  status      String                    @default("TASLAK")
+  note        String?
+  approvedAt  DateTime?
+  closedAt    DateTime?
+  items       ProductionOrderItem[]
+  materials   ProductionOrderMaterial[]
+  allocations ProductionOrderAllocation[]
+  createdAt   DateTime                  @default(now())
+  updatedAt   DateTime                  @updatedAt
+
+  @@index([date])
+}
+
+/// Emrin bir yemeği: hangi menü için, hangi üründen kaç porsiyon üretilecek
+model ProductionOrderItem {
+  id        Int             @id @default(autoincrement())
+  orderId   Int
+  order     ProductionOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuId    Int
+  menu      Menu            @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  slotLabel String
+  sort      Int             @default(0)
+  productId Int
+  product   Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  /// Menüde girilmiş tahmini sayı (bilgi için)
+  estimated Int             @default(0)
+  /// Gerçek üretim sayısı
+  portions  Int             @default(0)
+}
+
+/// Emrin hammadde satırı: planlanan (reçeteden) ve fiili (gün sonu depo çıkışı) miktar
+model ProductionOrderMaterial {
+  id         Int             @id @default(autoincrement())
+  orderId    Int
+  order      ProductionOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  materialId Int
+  material   Material        @relation(fields: [materialId], references: [id], onDelete: Restrict)
+  /// Reçetelere göre hesaplanan miktar (emir onaylanınca sabitlenir); listede olmayan ek çıkışlarda 0
+  plannedQty Decimal         @default(0) @db.Decimal(14, 4)
+  /// Gün sonunda girilen gerçek depo çıkışı
+  actualQty  Decimal?        @db.Decimal(14, 4)
+  /// Emir tarihindeki birim fiyat (o güne kadarki son alış fiyatı)
+  unitPrice  Decimal?        @db.Decimal(14, 4)
+
+  @@unique([orderId, materialId])
+}
+
+/// Malzeme giriş fişi (Logo'dan alınan pivot tablo veya elle giriş)
+model StockReceipt {
+  id          Int                @id @default(autoincrement())
+  warehouseId Int
+  warehouse   Warehouse          @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  fileName    String?
+  note        String?
+  /// Birim fiyatlar son alış fiyatı olarak fiyat listesine de işlendi mi
+  updatePrices Boolean           @default(true)
+  lines       StockReceiptLine[]
+  createdAt   DateTime           @default(now())
+}
+
+/// Giriş satırı. Miktar ve birim fiyat malzemenin reçete biriminde; KDV hariç.
+model StockReceiptLine {
+  id         Int          @id @default(autoincrement())
+  receiptId  Int
+  receipt    StockReceipt @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+  materialId Int
+  material   Material     @relation(fields: [materialId], references: [id], onDelete: Restrict)
+  date       DateTime     @db.Date
+  quantity   Decimal      @db.Decimal(14, 4)
+  unitPrice  Decimal      @db.Decimal(14, 4)
+  amount     Decimal      @db.Decimal(16, 2)
+  /// Dosyadaki ham değerler (alış biriminde olabilir)
+  rawQty     Decimal?     @db.Decimal(14, 4)
+  rawUnit    String?
+  rawPrice   Decimal?     @db.Decimal(14, 4)
+
+  @@index([materialId, date])
+}
+
+/// Sarf dağıtımı: bir malzemenin, emirdeki bir yemeğe (ürün + kullanılan reçete) düşen miktarı.
+/// plannedQty reçeteden gelir (onayda); allocatedQty operatörün dağıttığı fiili miktardır (boşsa orantılı dağıtım varsayılır).
+model ProductionOrderAllocation {
+  id           Int             @id @default(autoincrement())
+  orderId      Int
+  order        ProductionOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  materialId   Int
+  material     Material        @relation(fields: [materialId], references: [id], onDelete: Restrict)
+  productId    Int
+  product      Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  /// Yemeğin bu emirde kullanılan reçetesi (aynı yemek farklı kütüphanelerden farklı reçeteyle gelebilir)
+  recipeId     Int             @default(0)
+  plannedQty   Decimal         @default(0) @db.Decimal(14, 4)
+  allocatedQty Decimal?        @db.Decimal(14, 4)
+
+  @@unique([orderId, materialId, productId, recipeId])
+}
