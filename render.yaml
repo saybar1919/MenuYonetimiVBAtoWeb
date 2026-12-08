@@ -5,14 +5,12 @@ services:
     runtime: node
     plan: free
     buildCommand: npm ci && npm run build
-    # Ücretsiz planda preDeployCommand yok; tablolar her açılışta güncellenir
-    startCommand: npx prisma migrate deploy && npm start
+    # Ücretsiz planda preDeployCommand yok; tablolar her açılışta güncellenir.
+    # Ücretsiz plan 512 MB bellek: Excel aktarımı sırasında sınırın altında kalmak için Node yığını 256 MB ile sınırlanır.
+    startCommand: npx prisma migrate deploy && NODE_OPTIONS=--max-old-space-size=256 npm start
     envVars:
       - key: NODE_VERSION
         value: "22"
-      # Ücretsiz plan 512 MB bellek; Excel aktarımı sırasında sınırın altında kalmak için
-      - key: NODE_OPTIONS
-        value: --max-old-space-size=256
       - key: DATABASE_URL
         fromDatabase:
           name: menu-db
