@@ -1,4 +1,6 @@
 import { db } from "@/lib/db";
+import { loadMatcher } from "@/lib/material-match";
+import { normalizeUnit } from "@/lib/units";
 import { findCol, readTable } from "@/lib/price-import";
 import { cleanName, nameKey, parseNumber } from "@/lib/text";
 
@@ -7,7 +9,7 @@ import { cleanName, nameKey, parseNumber } from "@/lib/text";
  * Sütunlar: "Stok Kodu" (veya "Malzeme Adı") ve "Miktar"; isteğe bağlı "Birim".
  * Birim, malzeme kartındaki alış birimiyse miktar çarpanla reçete birimine çevrilir (örn. 3 KOLİ × 12 = 36 KİLOGRAM).
  */
-export type StockImportResult = { rowCount: number; saved: number; converted: number; unmatched: string[]; errors: string[] };
+export type StockImportResult = { rowCount: number; saved: number; converted: number; unmatched: { code: string; name?: string }[]; errors: string[] };
 
 export async function importStock(buffer: Buffer, fileName: string, warehouseId: number, date: Date): Promise<StockImportResult> {
   const table = await readTable(buffer, fileName);
@@ -28,9 +30,7 @@ export async function importStock(buffer: Buffer, fileName: string, warehouseId:
   if (headerIdx < 0) {
     return { rowCount: 0, saved: 0, converted: 0, unmatched: [], errors: ["Dosyada 'Stok Kodu' (veya 'Malzeme Adı') ve 'Miktar' başlıklı sütunlar bulunamadı."] };
   }
-  const materials = await db.material.findMany();
-  const byCode = new Map(materials.filter((m) => m.erpCode).map((m) => [nameKey(m.erpCode), m]));
-  const byName = new Map(materials.map((m) => [nameKey(m.name), m]));
+  const matcher = await loadMatcher();
   const res: StockImportResult = { rowCount: 0, saved: 0, converted: 0, unmatched: [], errors: [] };
   const latest = new Map<number, number>();
   for (let i = headerIdx + 1; i < table.length; i++) {
@@ -39,9 +39,9 @@ export async function importStock(buffer: Buffer, fileName: string, warehouseId:
     const name = cols.name >= 0 ? cleanName(r[cols.name]) : "";
     if (!code && !name) continue;
     res.rowCount++;
-    const m = (code && byCode.get(nameKey(code))) || (name && byName.get(nameKey(name))) || null;
+    const m = matcher.match(code, name);
     if (!m) {
-      res.unmatched.push(code ? `${code}${name ? ` – ${name}` : ""}` : name);
+      if (!res.unmatched.some((u) => u.code === code && u.name === name)) res.unmatched.push({ code, name });
       continue;
     }
     const q = parseNumber(r[cols.qty]);
@@ -52,7 +52,7 @@ export async function importStock(buffer: Buffer, fileName: string, warehouseId:
     const unit = cols.unit >= 0 ? cleanName(r[cols.unit]) : "";
     const factor = Number(m.purchaseFactor) || 1;
     let qty = q;
-    if (unit && m.purchaseUnit && nameKey(unit) === nameKey(m.purchaseUnit) && factor !== 1) {
+    if (unit && m.purchaseUnit && normalizeUnit(unit) === normalizeUnit(m.purchaseUnit) && factor !== 1) {
       qty = q * factor;
       res.converted++;
     }

@@ -104,6 +104,7 @@ export default async function StokDurumPage({ searchParams }: PageProps<"/stok/d
               <tr key={r.materialId} className={r.current < -1e-9 ? "bg-red-50" : ""}>
                 <td>
                   <Link className="link" href={`/malzemeler/${r.materialId}`}>
+                    {r.m.erpCode && <span className="mr-1 font-mono text-xs text-stone-500">{r.m.erpCode}</span>}
                     {r.m.name}
                   </Link>
                 </td>

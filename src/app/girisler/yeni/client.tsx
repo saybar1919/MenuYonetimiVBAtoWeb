@@ -9,6 +9,9 @@ type Mat = { id: number; name: string; unit: string; erpCode: string | null };
 type Row = {
   key: number;
   source: string; // dosyadaki kod / ad
+  fileCode: string | null;
+  fileName: string | null;
+  autoMatched: boolean; // dosyadan otomatik eşleşti mi
   materialId: number | null;
   date: string;
   qty: string;
@@ -26,6 +29,9 @@ function fromPreview(rows: ReceiptPreviewRow[]): Row[] {
   return rows.map((r, i) => ({
     key: i,
     source: [r.code, r.name].filter(Boolean).join(" – "),
+    fileCode: r.code || null,
+    fileName: r.name || null,
+    autoMatched: r.materialId !== null,
     materialId: r.materialId,
     date: r.date,
     qty: s(r.quantity),
@@ -145,6 +151,8 @@ function LinesEditor({
           rawQty: r.rawQty,
           rawUnit: r.rawUnit,
           rawPrice: r.rawPrice,
+          // elle eşleştirilen dosya satırı: kod/ad hatırlansın
+          remember: !r.autoMatched && (r.fileCode || r.fileName) ? { code: r.fileCode, name: r.fileName } : null,
         })),
       });
       if (res?.error) setError(res.error);
@@ -164,8 +172,8 @@ function LinesEditor({
       )}
       {unmatched > 0 && (
         <p className="text-sm text-amber-800">
-          {unmatched} satır hiçbir malzeme kartıyla eşleşmedi (sarı satırlar). Malzemeyi listeden seçin ya da satırı silin; eşleşmeyen satırlar kaydedilmez. Malzeme
-          kartına ERP kodunu yazarsanız bir sonraki yüklemede otomatik eşleşir.
+          {unmatched} satır hiçbir malzeme kartıyla eşleşmedi (sarı satırlar). Malzeme kartını listeden seçin ya da satırı silin; eşleşmeyen satırlar kaydedilmez.
+          Seçtiğiniz eşleştirme kaydedilince hatırlanır; aynı kod bir sonraki dosyada otomatik eşleşir.
         </p>
       )}
       <div className="card overflow-x-auto p-0">
@@ -268,5 +276,5 @@ function LinesEditor({
 }
 
 function blank(key: number, date: string): Row {
-  return { key, source: "elle", materialId: null, date, qty: "", price: "", amount: "", rawQty: null, rawUnit: null, rawPrice: null, note: null };
+  return { key, source: "elle", fileCode: null, fileName: null, autoMatched: false, materialId: null, date, qty: "", price: "", amount: "", rawQty: null, rawUnit: null, rawPrice: null, note: null };
 }

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
+import { rememberAlias } from "@/lib/material-match";
 import { parseReceiptFile, type ReceiptPreviewRow } from "@/lib/receipt-import";
 import { cleanName, parseDate } from "@/lib/text";
 
@@ -31,6 +32,8 @@ export type ReceiptLineInput = {
   rawQty?: number | null;
   rawUnit?: string | null;
   rawPrice?: number | null;
+  /** Dosyada eşleşmeyip elle seçilen satırın kodu/adı: karta bağlanıp hatırlanır */
+  remember?: { code: string | null; name: string | null } | null;
 };
 
 /** Giriş fişini kaydeder; istenirse birim fiyatları son alış fiyatı olarak fiyat listesine de işler. */
@@ -68,6 +71,7 @@ export async function saveReceipt(input: {
       },
     },
   });
+  for (const l of lines) if (l.remember) await rememberAlias(l.remember.code, l.remember.name, l.materialId);
   if (input.updatePrices) await applyReceiptPrices(receipt.id);
   revalidatePath("/", "layout");
   redirect(`/girisler/${receipt.id}`);

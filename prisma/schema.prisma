@@ -65,7 +65,7 @@ model Material {
   category       String?
   /// Reçetede kullanılan birim (KİLOGRAM, LİTRE, ADET ...)
   unit           String          @default("KİLOGRAM")
-  /// Logo Tiger stok kodu
+  /// Malzeme kodu (Logo Tiger stok kodu). Tüm aktarım ve raporlarda anahtar budur; yeni kartlarda zorunlu.
   erpCode        String?         @unique
   /// Alış birimi (örn. KOLİ). Boşsa reçete birimiyle aynıdır.
   purchaseUnit   String?
@@ -79,6 +79,7 @@ model Material {
   receiptLines   StockReceiptLine[]
   adjustmentLines StockAdjustmentLine[]
   allocations    ProductionOrderAllocation[]
+  aliases        MaterialAlias[]
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
 }
@@ -374,4 +375,15 @@ model StockAdjustmentLine {
   unitPrice    Decimal?        @db.Decimal(14, 4)
 
   @@index([materialId])
+}
+
+/// Dışarıdan gelen (ERP / dosya) bir kodun veya adın hangi malzeme kartına ait olduğu.
+/// Eşleşmeyen satır bir kez karta bağlanınca sonraki aktarımlarda otomatik eşleşir.
+model MaterialAlias {
+  id         Int      @id @default(autoincrement())
+  /// "KOD:<kod>" veya "AD:<ad>" (büyük harfe çevrilmiş)
+  key        String   @unique
+  materialId Int
+  material   Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
 }

@@ -45,6 +45,7 @@ export default async function GirisPage({ params }: PageProps<"/girisler/[id]">)
                 <td>{formatDateTR(l.date)}</td>
                 <td>
                   <Link className="link" href={`/malzemeler/${l.materialId}`}>
+                    {l.material.erpCode && <span className="mr-1 font-mono text-xs text-stone-500">{l.material.erpCode}</span>}
                     {l.material.name}
                   </Link>
                 </td>

@@ -1,5 +1,7 @@
 import ExcelJS from "exceljs";
 import { db } from "@/lib/db";
+import { loadMatcher } from "@/lib/material-match";
+import { normalizeUnit } from "@/lib/units";
 import { cleanName, isoDay, nameKey, parseDate, parseNumber } from "@/lib/text";
 
 /**
@@ -152,8 +154,7 @@ export type PriceImportResult = {
 
 export async function importPrices(buffer: Buffer, fileName: string, defaultDate: Date): Promise<PriceImportResult> {
   const { rows, errors } = await parsePriceFile(buffer, fileName);
-  const materials = await db.material.findMany({ where: { erpCode: { not: null } } });
-  const byCode = new Map(materials.map((m) => [nameKey(m.erpCode), m]));
+  const matcher = await loadMatcher();
 
   const record = await db.priceImport.create({ data: { fileName, rowCount: rows.length, matchedCount: 0 } });
   const unmatched: { code: string; name?: string }[] = [];
@@ -162,13 +163,13 @@ export async function importPrices(buffer: Buffer, fileName: string, defaultDate
   // Aynı malzeme + tarih için dosyada birden çok satır varsa sonuncusu geçerli olur.
   const latest = new Map<string, { materialId: number; date: Date; unitPrice: number; raw: number; unit: string | null }>();
   for (const r of rows) {
-    const m = byCode.get(nameKey(r.code));
+    const m = matcher.match(r.code, r.name);
     if (!m) {
       if (!unmatched.some((u) => u.code === r.code)) unmatched.push({ code: r.code, name: r.name });
       continue;
     }
     const factor = Number(m.purchaseFactor) || 1;
-    const isPurchaseUnit = m.purchaseUnit && (r.unit === null || nameKey(r.unit) === nameKey(m.purchaseUnit));
+    const isPurchaseUnit = m.purchaseUnit && (r.unit === null || normalizeUnit(r.unit) === normalizeUnit(m.purchaseUnit));
     const unitPrice = isPurchaseUnit && factor !== 1 ? r.price / factor : r.price;
     if (isPurchaseUnit && factor !== 1) converted++;
     const date = r.date ?? defaultDate;

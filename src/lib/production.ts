@@ -9,6 +9,7 @@ export const STATUS_LABEL: Record<string, string> = {
 
 export type Requirement = {
   materialId: number;
+  code: string | null;
   name: string;
   category: string | null;
   unit: string;
@@ -66,6 +67,7 @@ export async function computeRequirements(orderId: number) {
   const reqs: Requirement[] = materials
     .map((m) => ({
       materialId: m.id,
+      code: m.erpCode,
       name: m.name,
       category: m.category,
       unit: m.unit,

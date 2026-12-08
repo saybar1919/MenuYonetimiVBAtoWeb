@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { computeStock } from "@/lib/stock";
 import { loadPriceBook, priceAt } from "@/lib/cost";
 import { findCol, readTable } from "@/lib/price-import";
+import { loadMatcher } from "@/lib/material-match";
 import { cleanName, nameKey, parseDate, parseNumber } from "@/lib/text";
 
 export type AdjustmentPayload = {
@@ -59,7 +60,7 @@ export async function deleteAdjustment(fd: FormData) {
 }
 
 export type AdjustmentFileState =
-  | { error?: string; values?: Record<number, { increase: number; decrease: number }>; unmatched?: string[]; rowCount?: number; nonce?: number }
+  | { error?: string; values?: Record<number, { increase: number; decrease: number }>; unmatched?: { code: string; name?: string }[]; rowCount?: number; nonce?: number }
   | undefined;
 
 /**
@@ -86,11 +87,9 @@ export async function readAdjustmentFile(_: AdjustmentFileState, fd: FormData): 
     }
   }
   if (headerIdx < 0) return { error: "Dosyada 'Malzeme Adı' (veya 'Stok Kodu') ile 'Artacak' / 'Azalacak' (ya da 'Fark') sütunları bulunamadı." };
-  const materials = await db.material.findMany({ select: { id: true, name: true, erpCode: true } });
-  const byCode = new Map(materials.filter((m) => m.erpCode).map((m) => [nameKey(m.erpCode), m]));
-  const byName = new Map(materials.map((m) => [nameKey(m.name), m]));
+  const matcher = await loadMatcher();
   const values: Record<number, { increase: number; decrease: number }> = {};
-  const unmatched: string[] = [];
+  const unmatched: { code: string; name?: string }[] = [];
   let rowCount = 0;
   for (let i = headerIdx + 1; i < table.length; i++) {
     const r = table[i];
@@ -106,9 +105,9 @@ export async function readAdjustmentFile(_: AdjustmentFileState, fd: FormData): 
     }
     if (!inc && !dec) continue;
     rowCount++;
-    const m = (code && byCode.get(nameKey(code))) || (name && byName.get(nameKey(name))) || null;
+    const m = matcher.match(code, name);
     if (!m) {
-      unmatched.push(code ? `${code}${name ? ` – ${name}` : ""}` : name);
+      unmatched.push({ code, name });
       continue;
     }
     const v = (values[m.id] ??= { increase: 0, decrease: 0 });

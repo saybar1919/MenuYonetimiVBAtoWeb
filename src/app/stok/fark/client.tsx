@@ -1,4 +1,5 @@
 "use client";
+import { UnmatchedLinker } from "@/components/unmatched-linker";
 import { useActionState, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -85,20 +86,16 @@ export function AdjustmentTable({ warehouseId, date, rows }: { warehouseId: numb
           </SubmitButton>
         </form>
         <p className="mt-2 text-xs text-stone-600">
-          Sütunlar: <b>Malzeme Adı</b> (veya <b>Stok Kodu</b>), <b>Artacak</b>, <b>Azalacak</b>. Tek bir artı/eksi işaretli <b>Fark</b> sütunu da olur.
+          Sütunlar: <b>Malzeme Kodu</b> (isteğe bağlı <b>Malzeme Adı</b>), <b>Artacak</b>, <b>Azalacak</b>. Tek bir artı/eksi işaretli <b>Fark</b> sütunu da olur.
           Dosya hemen kaydedilmez; değerler aşağıdaki tabloya yazılır, kontrol edip kaydedersiniz.
         </p>
         {fileState?.error && <p className="mt-2 text-sm text-red-600">{fileState.error}</p>}
         {fileState?.values && (
           <p className="mt-2 text-sm">
             {fileState.rowCount} satır okundu, {Object.keys(fileState.values).length} malzeme tabloya dolduruldu.
-            {fileState.unmatched && fileState.unmatched.length > 0 && (
-              <span className="block text-amber-800">
-                Eşleşmeyen {fileState.unmatched.length} satır: <span className="text-xs">{fileState.unmatched.join(", ")}</span>
-              </span>
-            )}
           </p>
         )}
+        {fileState?.unmatched && <UnmatchedLinker rows={fileState.unmatched} />}
       </details>
 
       <div className="card flex flex-wrap items-center gap-3">

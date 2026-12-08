@@ -51,6 +51,7 @@ export default async function SayimFarkiDetay({ params }: PageProps<"/stok/fark/
                 <tr key={l.id}>
                   <td>
                     <Link className="link" href={`/stok/ekstre?depo=${adj.warehouseId}&malzeme=${l.materialId}`}>
+                      {l.material.erpCode && <span className="mr-1 font-mono text-xs text-stone-500">{l.material.erpCode}</span>}
                       {l.material.name}
                     </Link>
                   </td>

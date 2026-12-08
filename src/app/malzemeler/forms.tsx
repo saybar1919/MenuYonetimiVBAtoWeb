@@ -1,9 +1,9 @@
 "use client";
 import { useActionState } from "react";
-import { createMaterial, setErpCode, updateMaterial, type FormState } from "@/app/actions/materials";
+import { createMaterial, setErpCode, updateMaterial, uploadMaterialCards, type CardImportState, type FormState } from "@/app/actions/materials";
+import { UNITS } from "@/lib/units";
 import { Message, SubmitButton } from "@/components/form-status";
 
-export const UNITS = ["KİLOGRAM", "LİTRE", "ADET", "KASA", "BAĞ", "PAKET", "KOLİ", "GRAM"];
 
 export type MaterialFormValues = {
   id?: number;
@@ -36,8 +36,8 @@ export function MaterialForm({ initial, categories }: { initial?: MaterialFormVa
         </datalist>
       </label>
       <label>
-        <span className="label">ERP kodu (Logo stok kodu)</span>
-        <input name="erpCode" defaultValue={v.erpCode ?? ""} className="input font-mono" placeholder="örn. 150.01.0042" />
+        <span className="label">Malzeme kodu (Logo stok kodu, zorunlu)</span>
+        <input name="erpCode" defaultValue={v.erpCode ?? ""} className="input font-mono" placeholder="örn. 150.01.0042" required />
       </label>
       <label>
         <span className="label">Reçete birimi</span>
@@ -50,12 +50,12 @@ export function MaterialForm({ initial, categories }: { initial?: MaterialFormVa
       <div className="grid grid-cols-2 gap-2">
         <label>
           <span className="label">Alış birimi (farklıysa)</span>
-          <input name="purchaseUnit" defaultValue={v.purchaseUnit ?? ""} className="input" placeholder="örn. KOLİ" list="units" />
-          <datalist id="units">
+          <select name="purchaseUnit" defaultValue={v.purchaseUnit ?? ""} className="input">
+            <option value="">— aynı —</option>
             {UNITS.map((u) => (
-              <option key={u} value={u} />
+              <option key={u}>{u}</option>
             ))}
-          </datalist>
+          </select>
         </label>
         <label>
           <span className="label">1 alış birimi = ? reçete birimi</span>
@@ -85,11 +85,47 @@ export function ErpCodeCell({ id, value }: { id: number; value: string | null })
         defaultValue={value ?? ""}
         className="input w-36 py-1 font-mono text-xs"
         placeholder="kod girin"
+        required
         onBlur={(e) => {
           if (e.currentTarget.value !== (value ?? "")) e.currentTarget.form?.requestSubmit();
         }}
       />
       {state?.error ? <span className="text-xs text-red-600" title={state.error}>!</span> : state?.ok ? <span className="text-xs text-brand-700">✓</span> : null}
     </form>
+  );
+}
+
+export function MaterialCardsUpload() {
+  const [state, action] = useActionState<CardImportState, FormData>(uploadMaterialCards, undefined);
+  const r = state?.result;
+  return (
+    <div>
+      <form action={action} className="flex flex-wrap items-end gap-2">
+        <label>
+          <span className="label">Malzeme kartları dosyası (.xlsx)</span>
+          <input type="file" name="file" accept=".xlsx,.xlsm,.csv" className="input" required />
+        </label>
+        <SubmitButton pendingText="Yükleniyor…">Kartları güncelle</SubmitButton>
+      </form>
+      {state?.error && <p className="mt-2 text-sm text-red-600">{state.error}</p>}
+      {r && (
+        <div className="mt-3 rounded-md bg-stone-50 p-3 text-sm">
+          <p>
+            <b>{r.rowCount}</b> satır okundu: <b className="text-brand-700">{r.created}</b> yeni kart, <b className="text-brand-700">{r.updated}</b> kart güncellendi,{" "}
+            {r.unchanged} değişmedi.
+          </p>
+          {r.errors.length > 0 && (
+            <details open className="mt-1">
+              <summary className="cursor-pointer text-red-700">{r.errors.length} satır aktarılmadı</summary>
+              <ul className="mt-1 max-h-60 list-inside list-disc overflow-auto text-xs">
+                {r.errors.map((e) => (
+                  <li key={e}>{e}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
