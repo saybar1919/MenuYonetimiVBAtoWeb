@@ -138,6 +138,25 @@ export async function updateLibrary(_: FormState, fd: FormData): Promise<FormSta
   return { ok: "Kaydedildi." };
 }
 
+/** Reçete kitabını içindeki reçetelerle birlikte siler. Kullanan menü veya bağlı alt kitap varsa silinmez. */
+export async function deleteLibrary(_: FormState, fd: FormData): Promise<FormState> {
+  const id = Number(fd.get("id"));
+  if (fd.get("confirm") !== "on") return { error: "Silmeyi onaylamak için kutucuğu işaretleyin." };
+  const lib = await db.recipeLibrary.findUnique({
+    where: { id },
+    include: { menus: { select: { name: true } }, children: { select: { name: true } } },
+  });
+  if (!lib) return { error: "Kitap bulunamadı." };
+  if (lib.menus.length)
+    return { error: `Bu kitabı kullanan menüler var: ${lib.menus.map((m) => m.name).join(", ")}. Önce bu menülerin reçete kitabını değiştirin.` };
+  if (lib.children.length)
+    return { error: `Bu kitaba bağlı alt kitaplar var: ${lib.children.map((c) => c.name).join(", ")}. Önce onların üst kitap bağlantısını kaldırın.` };
+  await db.recipeLibrary.delete({ where: { id } });
+  revalidatePath("/kutuphaneler");
+  revalidatePath("/urunler", "layout");
+  redirect("/kutuphaneler");
+}
+
 /**
  * Kaynak kitapta geçerli olan tüm reçeteleri (kaynak bir üst kitaba bağlıysa oradan gelenler dahil)
  * hedef kitaba kopyalar. Hedefte zaten reçetesi olan yemekler atlanır.

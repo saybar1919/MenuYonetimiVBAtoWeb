@@ -12,7 +12,7 @@ export async function GET(req: Request) {
   ]);
   const qty = new Map(counts.map((c) => [c.materialId, String(Number(c.quantity)).replace(".", ",")]));
   const esc = (s: string) => (/[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
-  const lines = ["Stok Kodu;Malzeme Adı;Kategori;Miktar;Birim"];
+  const lines = ["Malzeme Kodu;Malzeme Adı;Kategori;Miktar;Birim"];
   for (const m of materials) lines.push([m.erpCode ?? "", m.name, m.category ?? "", qty.get(m.id) ?? "", m.unit].map(esc).join(";"));
   return new Response("﻿" + lines.join("\r\n"), {
     headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="depo-sayim-sablonu.csv"' },

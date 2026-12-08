@@ -162,6 +162,7 @@ export default async function UretimEmriPage({ params }: PageProps<"/uretim/[id]
               .sort((a, b) => (a.material.category ?? "").localeCompare(b.material.category ?? "", "tr") || a.material.name.localeCompare(b.material.name, "tr"))
               .map((m) => ({
                 materialId: m.materialId,
+                code: m.material.erpCode,
                 name: m.material.name,
                 category: m.material.category,
                 unit: m.material.unit,
@@ -179,7 +180,7 @@ export default async function UretimEmriPage({ params }: PageProps<"/uretim/[id]
 function RequirementTable({
   rows,
 }: {
-  rows: { materialId: number; name: string; category: string | null; unit: string; purchaseUnit: string | null; purchaseFactor: number; planned: number; price: number | null }[];
+  rows: { materialId: number; code: string | null; name: string; category: string | null; unit: string; purchaseUnit: string | null; purchaseFactor: number; planned: number; price: number | null }[];
 }) {
   return (
     <div className="card overflow-x-auto p-0">
@@ -199,7 +200,10 @@ function RequirementTable({
           {rows.map((r) => (
             <tr key={r.materialId}>
               <td className="text-stone-600">{r.category}</td>
-              <td>{r.name}</td>
+              <td>
+                {r.code && <span className="mr-1 font-mono text-xs text-stone-500">{r.code}</span>}
+                {r.name}
+              </td>
               <td className="text-right font-medium tabular-nums">{formatNum(r.planned, 3)}</td>
               <td className="text-stone-600">{r.unit}</td>
               <td className="text-right text-stone-600 tabular-nums">

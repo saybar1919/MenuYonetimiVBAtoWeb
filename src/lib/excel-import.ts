@@ -1,4 +1,5 @@
 import { CATEGORIES } from "./categories";
+import { normalizeUnit } from "./units";
 import ExcelJS from "exceljs";
 import { Readable } from "node:stream";
 import { db } from "@/lib/db";
@@ -194,7 +195,7 @@ export type ImportReport = {
   menuDays: number;
   createdFromRecipesOnly: string[];
   createdFromPlansOnly: string[];
-  createdMaterialsFromRecipes: string[];
+  skippedRecipeMaterials: string[];
 };
 
 export async function importWorkbook(buffer: Buffer): Promise<ImportReport> {
@@ -208,7 +209,7 @@ export async function importWorkbook(buffer: Buffer): Promise<ImportReport> {
     menuDays: 0,
     createdFromRecipesOnly: [],
     createdFromPlansOnly: [],
-    createdMaterialsFromRecipes: [],
+    skippedRecipeMaterials: [],
   };
 
   // Kategoriler
@@ -230,7 +231,7 @@ export async function importWorkbook(buffer: Buffer): Promise<ImportReport> {
     const existing = existingMaterials.get(key);
     const row = existing
       ? await db.material.update({ where: { id: existing.id }, data: { category: existing.category ?? m.category } })
-      : await db.material.create({ data: { name: m.name, category: m.category, unit: m.unit } });
+      : await db.material.create({ data: { name: m.name, category: m.category, unit: normalizeUnit(m.unit) } });
     matId.set(key, row.id);
     report.materials++;
     for (const p of m.prices) {
@@ -242,14 +243,15 @@ export async function importWorkbook(buffer: Buffer): Promise<ImportReport> {
       report.prices++;
     }
   }
-  // Reçetede geçip malzeme listesinde olmayanlar
+  // Reçetede geçip malzeme listesinde olmayanlar: mevcut kartla aynı addaysa ona bağlanır; değilse kart AÇILMAZ,
+  // o reçete satırı atlanır ve raporda listelenir (kartı açıp aktarımı tekrar çalıştırınca gelir).
   for (const rec of data.recipes.values()) {
     for (const l of rec.lines) {
       const key = nameKey(l.material);
       if (matId.has(key)) continue;
-      const row = existingMaterials.get(key) ?? (await db.material.create({ data: { name: l.material, unit: l.unit } }));
-      matId.set(key, row.id);
-      report.createdMaterialsFromRecipes.push(l.material);
+      const row = existingMaterials.get(key);
+      if (row) matId.set(key, row.id);
+      else if (!report.skippedRecipeMaterials.includes(l.material)) report.skippedRecipeMaterials.push(l.material);
     }
   }
 
@@ -343,7 +345,9 @@ export async function importWorkbook(buffer: Buffer): Promise<ImportReport> {
     });
     await db.recipeLine.deleteMany({ where: { recipeId: recipe.id } });
     await db.recipeLine.createMany({
-      data: rec.lines.map((l, i) => ({ recipeId: recipe.id, materialId: matId.get(nameKey(l.material))!, quantity: l.quantity, sort: i })),
+      data: rec.lines
+        .map((l, i) => ({ recipeId: recipe.id, materialId: matId.get(nameKey(l.material)), quantity: l.quantity, sort: i }))
+        .filter((l): l is typeof l & { materialId: number } => l.materialId !== undefined),
     });
     report.recipes++;
   }

@@ -69,7 +69,10 @@ export default async function YazdirPage({ params }: PageProps<"/uretim/[id]/yaz
                 return (
                   <tr key={m.id}>
                     <td className="text-stone-600">{m.material.category}</td>
-                    <td>{m.material.name}</td>
+                    <td>
+                      {m.material.erpCode && <span className="mr-1 font-mono text-xs text-stone-500">{m.material.erpCode}</span>}
+                      {m.material.name}
+                    </td>
                     <td className="text-right font-semibold tabular-nums">{formatNum(Number(m.plannedQty), 3)}</td>
                     <td>{m.material.unit}</td>
                     <td className="text-right tabular-nums text-stone-600">

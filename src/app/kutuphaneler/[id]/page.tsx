@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { PageHeader } from "@/components/ui";
 import { currentPrices, librariesTree } from "@/lib/catalog";
 import { formatNum, formatTL } from "@/lib/text";
-import { AddProductForm, ImportLibraryForm, LibraryForm } from "../forms";
+import { AddProductForm, DeleteLibraryForm, ImportLibraryForm, LibraryForm } from "../forms";
 
 export default async function KutuphanePage({ params }: PageProps<"/kutuphaneler/[id]">) {
   const id = Number((await params).id);
@@ -12,6 +12,7 @@ export default async function KutuphanePage({ params }: PageProps<"/kutuphaneler
     where: { id },
     include: {
       parent: true,
+      children: { select: { name: true } },
       menus: { orderBy: { sort: "asc" } },
       recipes: { include: { product: { include: { category: true } }, lines: true }, orderBy: { product: { name: "asc" } } },
     },
@@ -106,6 +107,22 @@ export default async function KutuphanePage({ params }: PageProps<"/kutuphaneler
           </tbody>
         </table>
       </div>
+      <details className="card mt-6">
+        <summary className="cursor-pointer text-sm font-medium text-red-700">Kitabı sil</summary>
+        <div className="mt-3">
+          <DeleteLibraryForm
+            id={lib.id}
+            recipeCount={lib.recipes.length}
+            blocked={
+              lib.menus.length
+                ? `şu menüler bu kitabı kullanıyor: ${lib.menus.map((m) => m.name).join(", ")}. Önce menülerin reçete kitabını değiştirin.`
+                : lib.children.length
+                  ? `şu kitaplar bu kitaba üst kitap olarak bağlı: ${lib.children.map((c) => c.name).join(", ")}.`
+                  : null
+            }
+          />
+        </div>
+      </details>
     </div>
   );
 }

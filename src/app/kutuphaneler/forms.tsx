@@ -1,6 +1,6 @@
 "use client";
 import { useActionState, useMemo, useState } from "react";
-import { addProductToLibrary, createLibrary, importLibraryRecipes, updateLibrary, type FormState } from "@/app/actions/catalog";
+import { addProductToLibrary, createLibrary, deleteLibrary, importLibraryRecipes, updateLibrary, type FormState } from "@/app/actions/catalog";
 import { Message, SubmitButton } from "@/components/form-status";
 
 export function LibraryForm({
@@ -127,6 +127,24 @@ export function ImportLibraryForm({ libraryId, libraries }: { libraryId: number;
         </select>
       </label>
       <SubmitButton className="btn">Eksik reçeteleri kopyala</SubmitButton>
+      <Message state={state} />
+    </form>
+  );
+}
+
+/** Kitabı silme: kullanan menü yoksa, onay kutusuyla. */
+export function DeleteLibraryForm({ id, recipeCount, blocked }: { id: number; recipeCount: number; blocked: string | null }) {
+  const [state, action] = useActionState<FormState, FormData>(deleteLibrary, undefined);
+  if (blocked) return <p className="text-xs text-stone-500">Bu kitap silinemez: {blocked}</p>;
+  return (
+    <form action={action} className="flex flex-wrap items-center gap-3">
+      <input type="hidden" name="id" value={id} />
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" name="confirm" /> Bu kitabı ve içindeki {recipeCount} reçeteyi kalıcı olarak silmek istiyorum
+      </label>
+      <SubmitButton className="btn btn-sm text-red-700" pendingText="Siliniyor…">
+        Kitabı sil
+      </SubmitButton>
       <Message state={state} />
     </form>
   );

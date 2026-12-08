@@ -107,6 +107,7 @@ export function PortionsEditor({ orderId, menus, editable }: { orderId: number; 
 
 type CLine = {
   materialId: number;
+  code?: string | null;
   name: string;
   category: string | null;
   unit: string;
@@ -207,6 +208,7 @@ export function ConsumptionEditor({
             {rows.map((r) => (
               <tr key={r.materialId} className={r.planned === 0 ? "bg-amber-50" : ""}>
                 <td>
+                  {r.code && <span className="mr-1 font-mono text-xs text-stone-500">{r.code}</span>}
                   {r.name}
                   {r.planned === 0 && <span className="ml-2 text-xs text-amber-700">(listede yoktu)</span>}
                 </td>

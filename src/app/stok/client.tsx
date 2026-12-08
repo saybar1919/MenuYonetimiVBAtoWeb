@@ -1,4 +1,5 @@
 "use client";
+import { UnmatchedLinker } from "@/components/unmatched-linker";
 import { useActionState, useState, useTransition } from "react";
 import { createWarehouse, setStockCount, uploadStock, type FormState, type StockUploadState } from "@/app/actions/stock";
 import { Message, SubmitButton } from "@/components/form-status";
@@ -42,11 +43,7 @@ export function StockUploadForm({ warehouseId, date }: { warehouseId: number; da
             <b>{r.rowCount}</b> satır okundu, <b className="text-brand-700">{r.saved}</b> malzemenin miktarı kaydedildi
             {r.converted > 0 && <> ({r.converted} tanesi alış biriminden çevrildi)</>}.
           </p>
-          {r.unmatched.length > 0 && (
-            <p className="mt-1 text-amber-800">
-              Eşleşmeyen {r.unmatched.length} satır: <span className="text-xs">{r.unmatched.join(", ")}</span>
-            </p>
-          )}
+          <UnmatchedLinker rows={r.unmatched} />
           {r.errors.length > 0 && <p className="mt-1 text-xs text-red-700">{r.errors.join(" · ")}</p>}
         </div>
       )}

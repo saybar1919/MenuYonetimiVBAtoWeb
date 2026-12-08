@@ -29,7 +29,7 @@ export function ExcelImportForm() {
           </ul>
           <Names title="Yalnız reçete sayfasında bulunan, ürün listesine eklenen ürünler" names={r.createdFromRecipesOnly} />
           <Names title="Yalnız kayıtlı planlarda bulunan, ürün listesine eklenen ürünler (reçetesiz)" names={r.createdFromPlansOnly} />
-          <Names title="Reçetede geçip malzeme listesinde olmayan, eklenen malzemeler" names={r.createdMaterialsFromRecipes} />
+          <Names title="Reçetede geçip malzeme kartı olmayan malzemeler (bu reçete satırları aktarılmadı; kartını açıp aktarımı tekrarlayın)" names={r.skippedRecipeMaterials} />
         </div>
       )}
     </div>

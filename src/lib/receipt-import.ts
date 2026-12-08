@@ -1,4 +1,5 @@
-import { db } from "@/lib/db";
+import { loadMatcher } from "@/lib/material-match";
+import { normalizeUnit } from "@/lib/units";
 import { findCol, readTable } from "@/lib/price-import";
 import { cleanName, isoDay, nameKey, parseDate, parseNumber } from "@/lib/text";
 
@@ -59,9 +60,7 @@ export async function parseReceiptFile(buffer: Buffer, fileName: string, default
   }
   if (c.price < 0 && c.amount < 0) return { rows: [], errors: ["Dosyada 'Birim Fiyat' veya 'Tutar' sütunu bulunamadı."] };
 
-  const materials = await db.material.findMany();
-  const byCode = new Map(materials.filter((m) => m.erpCode).map((m) => [nameKey(m.erpCode), m]));
-  const byName = new Map(materials.map((m) => [nameKey(m.name), m]));
+  const matcher = await loadMatcher();
   const rows: ReceiptPreviewRow[] = [];
   const errors: string[] = [];
   for (let i = headerIdx + 1; i < table.length; i++) {
@@ -83,12 +82,12 @@ export async function parseReceiptFile(buffer: Buffer, fileName: string, default
     let warning: string | null = null;
     if (Math.abs(rawPrice * rawQty - amount) > Math.max(1, Math.abs(amount) * 0.01)) warning = "miktar × birim fiyat tutarı tutmuyor";
     const date = (c.date >= 0 ? parseDate(r[c.date]) : null) ?? defaultDate;
-    const m = (code && byCode.get(nameKey(code))) || (name && byName.get(nameKey(name))) || null;
+    const m = matcher.match(code, name);
     const rawUnit = c.unit >= 0 ? cleanName(r[c.unit]) || null : null;
     let quantity = rawQty;
     let unitPrice = rawPrice;
     let converted = false;
-    if (m && m.purchaseUnit && Number(m.purchaseFactor) !== 1 && (rawUnit === null || nameKey(rawUnit) === nameKey(m.purchaseUnit))) {
+    if (m && m.purchaseUnit && Number(m.purchaseFactor) !== 1 && (rawUnit === null || normalizeUnit(rawUnit) === normalizeUnit(m.purchaseUnit))) {
       const f = Number(m.purchaseFactor);
       quantity = rawQty * f;
       unitPrice = rawPrice / f;

@@ -45,7 +45,7 @@ export default async function StokDurumPage({ searchParams }: PageProps<"/stok/d
     <div className="max-w-6xl">
       <PageHeader
         title="Stok durumu"
-        subtitle="Mevcut = ilk mevcut (son sayım) + girişler − kesinleşmiş üretim emirlerindeki fiili sarflar. İlk mevcut / sayım, girildiği günün gün sonu stoğudur; sonraki günlerin hareketleri üzerine eklenir."
+        subtitle="Mevcut = ilk mevcut (son sayım) + girişler − kesinleşmiş üretim emirlerindeki fiili sarflar ± sayım farkları. İlk mevcut / sayım, girildiği günün gün sonu stoğudur; sonraki günlerin hareketleri üzerine eklenir."
       />
       <form className="card mb-4 flex flex-wrap items-end gap-2">
         <label>
@@ -86,6 +86,7 @@ export default async function StokDurumPage({ searchParams }: PageProps<"/stok/d
               <th>Sayım tarihi</th>
               <th className="text-right">+ Giriş</th>
               <th className="text-right">− Sarf</th>
+              <th className="text-right">± Sayım farkı</th>
               <th className="text-right">Mevcut</th>
               <th>Birim</th>
               <th className="text-right">Değer</th>
@@ -94,7 +95,7 @@ export default async function StokDurumPage({ searchParams }: PageProps<"/stok/d
           <tbody>
             {rows.length === 0 && (
               <tr>
-                <td colSpan={9} className="text-center text-stone-500">
+                <td colSpan={10} className="text-center text-stone-500">
                   Bu depoda henüz hareket yok.
                 </td>
               </tr>
@@ -103,6 +104,7 @@ export default async function StokDurumPage({ searchParams }: PageProps<"/stok/d
               <tr key={r.materialId} className={r.current < -1e-9 ? "bg-red-50" : ""}>
                 <td>
                   <Link className="link" href={`/malzemeler/${r.materialId}`}>
+                    {r.m.erpCode && <span className="mr-1 font-mono text-xs text-stone-500">{r.m.erpCode}</span>}
                     {r.m.name}
                   </Link>
                 </td>
@@ -111,7 +113,14 @@ export default async function StokDurumPage({ searchParams }: PageProps<"/stok/d
                 <td className="text-xs text-stone-500">{r.baseDate ? formatDateTR(r.baseDate) : "sayım yok"}</td>
                 <td className="text-right tabular-nums text-brand-700">{r.receipts ? formatNum(r.receipts, 3) : ""}</td>
                 <td className="text-right tabular-nums text-red-700">{r.consumption ? formatNum(r.consumption, 3) : ""}</td>
-                <td className="text-right font-semibold tabular-nums">{formatNum(r.current, 3)}</td>
+                <td className={`text-right tabular-nums ${r.adjustment < 0 ? "text-red-700" : "text-brand-700"}`}>
+                  {r.adjustment ? `${r.adjustment > 0 ? "+" : ""}${formatNum(r.adjustment, 3)}` : ""}
+                </td>
+                <td className="text-right font-semibold tabular-nums">
+                  <Link className="link" href={`/stok/ekstre?depo=${warehouse.id}&malzeme=${r.materialId}`} title="Stok ekstresi">
+                    {formatNum(r.current, 3)}
+                  </Link>
+                </td>
                 <td className="text-stone-600">{r.m.unit}</td>
                 <td className="text-right tabular-nums">{r.price != null && r.current > 0 ? formatTL(r.current * r.price) : ""}</td>
               </tr>
