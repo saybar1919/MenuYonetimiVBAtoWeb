@@ -52,6 +52,7 @@ model Product {
   note          String?
   recipes       Recipe[]
   menuItems     MenuDayItem[]
+  orderItems    ProductionOrderItem[]
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 }
@@ -73,6 +74,7 @@ model Material {
   prices         MaterialPrice[]
   recipeLines    RecipeLine[]
   stockCounts    StockCount[]
+  orderMaterials ProductionOrderMaterial[]
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
 }
@@ -171,6 +173,7 @@ model Menu {
   active      Boolean       @default(true)
   slots       MenuSlot[]
   days        MenuDay[]
+  orderItems  ProductionOrderItem[]
 }
 
 /// Menünün çeşit sütunu (Ana yemek, Çorba ... veya serbest)
@@ -217,6 +220,7 @@ model Warehouse {
   name   String       @unique
   active Boolean      @default(true)
   counts StockCount[]
+  orders ProductionOrder[]
 }
 
 /// Depo sayımı / ilk mevcut: belirli bir tarihte depodaki malzeme miktarı (malzemenin reçete biriminde)
@@ -233,4 +237,57 @@ model StockCount {
 
   @@unique([warehouseId, materialId, date])
   @@index([materialId, date])
+}
+
+/// Üretim emri: bir günün menülerinden, gerçek üretim sayılarıyla mutfağa verilen emir.
+/// Durum: TASLAK (sayılar düzenlenir) -> ONAYLANDI (depo çekme listesi sabitlenir) -> KAPANDI (gün sonu fiili sarf girildi)
+model ProductionOrder {
+  id          Int                       @id @default(autoincrement())
+  date        DateTime                  @db.Date
+  warehouseId Int?
+  warehouse   Warehouse?                @relation(fields: [warehouseId], references: [id], onDelete: SetNull)
+  status      String                    @default("TASLAK")
+  note        String?
+  approvedAt  DateTime?
+  closedAt    DateTime?
+  items       ProductionOrderItem[]
+  materials   ProductionOrderMaterial[]
+  createdAt   DateTime                  @default(now())
+  updatedAt   DateTime                  @updatedAt
+
+  @@index([date])
+}
+
+/// Emrin bir yemeği: hangi menü için, hangi üründen kaç porsiyon üretilecek
+model ProductionOrderItem {
+  id        Int             @id @default(autoincrement())
+  orderId   Int
+  order     ProductionOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuId    Int
+  menu      Menu            @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  slotLabel String
+  sort      Int             @default(0)
+  productId Int
+  product   Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  /// Menüde girilmiş tahmini sayı (bilgi için)
+  estimated Int             @default(0)
+  /// Gerçek üretim sayısı
+  portions  Int             @default(0)
+}
+
+/// Emrin hammadde satırı: planlanan (reçeteden) ve fiili (gün sonu depo çıkışı) miktar
+model ProductionOrderMaterial {
+  id         Int             @id @default(autoincrement())
+  orderId    Int
+  order      ProductionOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  materialId Int
+  material   Material        @relation(fields: [materialId], references: [id], onDelete: Restrict)
+  /// Reçetelere göre hesaplanan miktar (emir onaylanınca sabitlenir); listede olmayan ek çıkışlarda 0
+  plannedQty Decimal         @default(0) @db.Decimal(14, 4)
+  /// Gün sonunda girilen gerçek depo çıkışı
+  actualQty  Decimal?        @db.Decimal(14, 4)
+  /// Emir tarihindeki birim fiyat (o güne kadarki son alış fiyatı)
+  unitPrice  Decimal?        @db.Decimal(14, 4)
+
+  @@unique([orderId, materialId])
 }

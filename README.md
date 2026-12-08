@@ -12,6 +12,7 @@ Catering için menü planlama, reçete ve maliyet uygulaması. "MENÜ HAZIRLAMA 
 | **Reçete düzenleyici** | Porsiyon başı malzeme miktarları, porsiyon gramı, 100 g besin değerleri; bugünkü fiyatlarla canlı porsiyon maliyeti. Başka kütüphaneye kopyalama. |
 | **Malzemeler** | Malzeme kartı: reçete birimi, **ERP kodu (Logo stok kodu)**, alış birimi ve çevrim çarpanı (örn. 1 KOLİ = 12 KİLOGRAM), fiyat geçmişi. |
 | **Fiyat aktarımı** | Logo'dan alınan son alış fiyatı raporu (Excel/CSV) yüklenir, ERP koduyla eşleştirilir. Eşleşmeyen kodlar listelenir. |
+| **Üretim emirleri** | Bir günün (örn. yarının) menülerinden üretim emri açılır; menüdeki tahmini sayı yerine gerçek üretim sayısı girilir (menü bazında ya da yemek bazında). Emir onaylanınca reçetelerden hammadde listesi hesaplanıp depo çekme listesi olarak sabitlenir; mutfak üretim listesi ve depo teslim listesi yazdırılır. Gün sonunda depodan gerçekten çıkan miktarlar (listede olmayan ek malzemeler dahil) girilip maliyet kesinleştirilir: planlanan ve fiili maliyet, fark ve kişi başı maliyet görünür. |
 | **Depo ilk mevcut** | Depo ve tarih seçilip her malzemenin depodaki miktarı (açılış stoku / sayım) girilir. Tek tek ya da Excel/CSV dosyasından (Stok Kodu + Miktar) toplu yüklenir; o tarihteki son alış fiyatıyla toplam değer gösterilir. Birden fazla depo tanımlanabilir. |
 | **Excel'den aktar** | Mevcut .xlsm dosyasından malzeme, fiyat, ürün, reçete, menü ve kayıtlı planları tek seferde aktarır. |
 
