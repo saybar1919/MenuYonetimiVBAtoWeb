@@ -9,6 +9,7 @@ const items = [
   { href: "/kutuphaneler", label: "Reçete kütüphaneleri" },
   { href: "/malzemeler", label: "Malzemeler" },
   { href: "/fiyatlar", label: "Fiyat aktarımı" },
+  { href: "/stok", label: "Depo ilk mevcut" },
   { href: "/ayarlar/excel", label: "Excel'den aktar" },
 ];
 

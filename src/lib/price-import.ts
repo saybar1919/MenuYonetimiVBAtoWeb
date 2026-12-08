@@ -23,7 +23,7 @@ const NAME_HEADERS = ["MALZEME ADI", "STOK ADI", "MALZEME AÇIKLAMASI", "AÇIKLA
 
 export type PriceRow = { line: number; code: string; name?: string; price: number; date: Date | null; unit: string | null };
 
-function findCol(header: string[], candidates: string[]): number {
+export function findCol(header: string[], candidates: string[]): number {
   for (const c of candidates) {
     const i = header.indexOf(c);
     if (i >= 0) return i;
@@ -70,7 +70,7 @@ function parseCsv(text: string): string[][] {
   return rows;
 }
 
-async function readTable(buffer: Buffer, fileName: string): Promise<unknown[][]> {
+export async function readTable(buffer: Buffer, fileName: string): Promise<unknown[][]> {
   if (/\.(csv|txt)$/i.test(fileName)) {
     let text = buffer.toString("utf8");
     if (text.includes("�")) text = new TextDecoder("windows-1254").decode(buffer); // Türkçe Windows kodlaması
