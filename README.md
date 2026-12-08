@@ -28,6 +28,15 @@ Catering için menü planlama, reçete ve maliyet uygulaması. "MENÜ HAZIRLAMA 
 - **Ortalama porsiyon maliyeti:** toplam maliyet ÷ toplam porsiyon.
 - **Birim çevrimi:** malzeme kartında alış birimi tanımlıysa, fiyat dosyasındaki birim bu alış birimi olduğunda (ya da dosyada birim sütunu yoksa) fiyat çarpana bölünerek reçete birimine çevrilir.
 
+## Denemek için internete kurma (Render, ücretsiz)
+
+1. https://render.com/deploy?repo=https://github.com/saybar1919/menuyonetimivbatoweb adresini açın ve GitHub hesabınızla giriş yapın.
+2. İstenen **APP_PASSWORD** kutusuna uygulamaya giriş şifrenizi yazıp **Apply / Deploy** düğmesine basın.
+3. Kurulum bitince (5–10 dk) `menu-yonetimi` servisinin sayfasındaki `https://menu-yonetimi-….onrender.com` adresini açın, şifrenizle girin.
+4. **Excel'den aktar** ekranından MENÜ HAZIRLAMA dosyanızı yükleyin.
+
+Ücretsiz planda uygulama bir süre kullanılmayınca uyur; ilk açılış yaklaşık 1 dakika sürebilir. Ücretsiz veritabanı süreli olduğundan bu kurulum yalnız deneme içindir.
+
 ## Bilgisayarda çalıştırma (geliştirici için)
 
 Gerekenler: Node.js 20+ ve PostgreSQL 14+.
