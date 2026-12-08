@@ -86,8 +86,12 @@ export async function reloadFromMenus(fd: FormData) {
 export async function approveOrder(fd: FormData) {
   const orderId = Number(fd.get("orderId"));
   await assertStatus(orderId, ["TASLAK"]);
-  const { requirements } = await computeRequirements(orderId);
+  const { requirements, cells } = await computeRequirements(orderId);
   await db.$transaction([
+    db.productionOrderAllocation.deleteMany({ where: { orderId } }),
+    db.productionOrderAllocation.createMany({
+      data: cells.map((c) => ({ orderId, materialId: c.materialId, productId: c.productId, recipeId: c.recipeId, plannedQty: c.qty })),
+    }),
     db.productionOrderMaterial.deleteMany({ where: { orderId } }),
     db.productionOrderMaterial.createMany({
       data: requirements.map((r) => ({ orderId, materialId: r.materialId, plannedQty: r.qty, unitPrice: r.price })),
@@ -108,6 +112,7 @@ export async function reopenOrder(fd: FormData) {
     const entered = await db.productionOrderMaterial.count({ where: { orderId, actualQty: { not: null } } });
     if (entered > 0) throw new Error("Fiili sarf girilmiş bir emir taslağa alınamaz.");
     await db.$transaction([
+      db.productionOrderAllocation.deleteMany({ where: { orderId } }),
       db.productionOrderMaterial.deleteMany({ where: { orderId } }),
       db.productionOrder.update({ where: { id: orderId }, data: { status: "TASLAK", approvedAt: null } }),
     ]);
@@ -163,4 +168,34 @@ export async function saveConsumption(input: {
   revalidatePath(path(order.id));
   revalidatePath("/uretim");
   return { ok: input.close ? "Sarf kesinleşti." : "Kaydedildi." };
+}
+
+/**
+ * Sarf dağıtımını kaydeder. Her satır için hücreler (yemek başına miktar) verilir;
+ * qty null ise o satır elle dağıtılmamış sayılır ve orantılı dağıtıma döner.
+ */
+export async function saveAllocations(input: {
+  orderId: number;
+  rows: { materialId: number; manual: boolean; cells: { productId: number; recipeId: number; qty: string }[] }[];
+}): Promise<FormState> {
+  const order = await db.productionOrder.findUniqueOrThrow({ where: { id: input.orderId } });
+  if (order.status !== "ONAYLANDI") return { error: order.status === "KAPANDI" ? "Emir kesinleşmiş. Değiştirmek için önce kilidi açın." : "Önce emri onaylayın." };
+  for (const row of input.rows) {
+    if (!row.manual) {
+      await db.productionOrderAllocation.updateMany({ where: { orderId: order.id, materialId: row.materialId }, data: { allocatedQty: null } });
+      continue;
+    }
+    for (const c of row.cells) {
+      const raw = c.qty.trim();
+      const q = raw === "" ? 0 : parseNumber(raw);
+      if (q === null || q < 0) return { error: "Dağıtım miktarları sayı olmalı ve negatif olamaz." };
+      await db.productionOrderAllocation.upsert({
+        where: { orderId_materialId_productId_recipeId: { orderId: order.id, materialId: row.materialId, productId: c.productId, recipeId: c.recipeId } },
+        update: { allocatedQty: q },
+        create: { orderId: order.id, materialId: row.materialId, productId: c.productId, recipeId: c.recipeId, plannedQty: 0, allocatedQty: q },
+      });
+    }
+  }
+  revalidatePath(path(order.id), "layout");
+  return { ok: "Dağıtım kaydedildi." };
 }

@@ -62,6 +62,11 @@ export default async function UretimEmriPage({ params }: PageProps<"/uretim/[id]
         actions={
           <>
             {!draft && (
+              <Link href={`/uretim/${order.id}/dagitim`} className="btn">
+                Sarf farkını yemeklere dağıt
+              </Link>
+            )}
+            {!draft && (
               <Link href={`/uretim/${order.id}/yazdir`} className="btn" target="_blank">
                 Yazdır (mutfak + depo listesi)
               </Link>

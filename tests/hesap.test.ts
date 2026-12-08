@@ -52,3 +52,33 @@ test("Türkçe sayı ve tarih biçimleri okunur", () => {
   assert.equal(parseDate("15.06.2023")?.toISOString().slice(0, 10), "2023-06-15");
   assert.equal(parseDate(45000)?.toISOString().slice(0, 10), "2023-03-15");
 });
+
+import { effectiveAllocation } from "../src/lib/production";
+
+test("sarf dağıtımı: elle dağıtılmayan fark reçete paylarına göre orantılı dağılır", () => {
+  // pilav 150 kg, çorba 30 kg planlandı; depodan 185 kg çıktı
+  const r = effectiveAllocation(
+    [
+      { key: "pilav", planned: 150, allocated: null },
+      { key: "corba", planned: 30, allocated: null },
+    ],
+    185,
+  );
+  assert.equal(r.byKey.get("pilav")!.toFixed(2), "154.17");
+  assert.equal(r.byKey.get("corba")!.toFixed(2), "30.83");
+  assert.ok(Math.abs(r.unallocated) < 1e-9);
+});
+
+test("sarf dağıtımı: elle girilen miktarlar geçerlidir, kalan dağıtılmamış görünür", () => {
+  const r = effectiveAllocation(
+    [
+      { key: "pilav", planned: 150, allocated: 155 },
+      { key: "corba", planned: 30, allocated: null },
+    ],
+    185,
+  );
+  assert.equal(r.byKey.get("pilav"), 155);
+  assert.equal(r.byKey.get("corba"), 0);
+  assert.equal(r.unallocated, 30);
+  assert.equal(r.manual, true);
+});

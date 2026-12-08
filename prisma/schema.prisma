@@ -53,6 +53,7 @@ model Product {
   recipes       Recipe[]
   menuItems     MenuDayItem[]
   orderItems    ProductionOrderItem[]
+  allocations   ProductionOrderAllocation[]
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 }
@@ -76,6 +77,7 @@ model Material {
   stockCounts    StockCount[]
   orderMaterials ProductionOrderMaterial[]
   receiptLines   StockReceiptLine[]
+  allocations    ProductionOrderAllocation[]
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
 }
@@ -254,6 +256,7 @@ model ProductionOrder {
   closedAt    DateTime?
   items       ProductionOrderItem[]
   materials   ProductionOrderMaterial[]
+  allocations ProductionOrderAllocation[]
   createdAt   DateTime                  @default(now())
   updatedAt   DateTime                  @updatedAt
 
@@ -324,4 +327,22 @@ model StockReceiptLine {
   rawPrice   Decimal?     @db.Decimal(14, 4)
 
   @@index([materialId, date])
+}
+
+/// Sarf dağıtımı: bir malzemenin, emirdeki bir yemeğe (ürün + kullanılan reçete) düşen miktarı.
+/// plannedQty reçeteden gelir (onayda); allocatedQty operatörün dağıttığı fiili miktardır (boşsa orantılı dağıtım varsayılır).
+model ProductionOrderAllocation {
+  id           Int             @id @default(autoincrement())
+  orderId      Int
+  order        ProductionOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  materialId   Int
+  material     Material        @relation(fields: [materialId], references: [id], onDelete: Restrict)
+  productId    Int
+  product      Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  /// Yemeğin bu emirde kullanılan reçetesi (aynı yemek farklı kütüphanelerden farklı reçeteyle gelebilir)
+  recipeId     Int             @default(0)
+  plannedQty   Decimal         @default(0) @db.Decimal(14, 4)
+  allocatedQty Decimal?        @db.Decimal(14, 4)
+
+  @@unique([orderId, materialId, productId, recipeId])
 }
